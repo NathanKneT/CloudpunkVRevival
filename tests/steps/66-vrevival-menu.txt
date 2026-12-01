@@ -5,11 +5,11 @@
 # 1. Main menu: the waitlog stops the run unless VREVIVAL sits between the game's OPTIONS and CONTROLS, and
 #    `vrsettings check title` ends in "-> vrsettings check ok". 66-title-entry: same font, size and spacing as the rest.
 # 2. Opened by the laser. 66-title-window: titled VREVIVAL, amber headers, rows like the game's OPTIONS, WHEEL
-#    SENSITIVITY selected with its note under the list, "rows 15 of 15 in the picture". MENU SIGN off then on with
+#    SENSITIVITY selected with its note under the list, "rows 19 of 19 in the picture". MENU SIGN off then on with
 #    the laser ("Menu sign: off", "Menu sign: on again"), then Circle closes it.
 # 3. In the cockpit, from the pause menu (66-pause-entry: RESUME, OPTIONS, VREVIVAL, CONTROLS, QUIT).
 # 4. Stick right on WHEEL SENSITIVITY: "QUICK (35) -> RELAXED (50)", saved, and `wheel lock` says 50.
-# 5. D-pad down twice skips the headers to COMFORT VIGNETTE, d-pad left: NORMAL -> LIGHT.
+# 5. D-pad down three times skips the headers to COMFORT VIGNETTE, d-pad left: NORMAL -> LIGHT.
 # 6. The laser on HUD DISTANCE's right half: 2.0 M -> 2.5 M. 66-window-changed shows all three changes.
 # 7. Circle, then the game's own OPTIONS by the laser: its own window as before, a row stepped on and back.
 # 8. VREVIVAL again, then the pause button closes both ("closed with the game's menu").
@@ -23,6 +23,10 @@ cmd vrsettings set wheel 35
 cmd vrsettings set vignette normal
 cmd vrsettings set hud-distance 2
 cmd vrsettings set menu-sign on
+cmd vrsettings set fxaa on
+cmd vrsettings set engine-rumble off
+cmd vrsettings set dashboard-dialogue off
+cmd vrsettings set render-scale 100%
 waitlog added under the game's OPTIONS .*between 'Options' and 'Controls' 20
 cmd vrsettings
 cmd vrsettings check title
@@ -35,7 +39,7 @@ waitlog VRevival menu: opened 10
 wait 2
 cmd vrsettings
 cmd vrsettings check title-window
-waitlog vrsettings check title-window: .*rows 15 of 15 in the picture.*-> vrsettings check ok 10
+waitlog vrsettings check title-window: .*rows 19 of 19 in the picture.*-> vrsettings check ok 10
 capture 66-title-window
 mirror 66-title-window
 cmd vrsettings point menu-sign left
@@ -44,6 +48,17 @@ wait 2
 cmd vrsettings point menu-sign right
 waitlog Menu sign: on again 10
 wait 3
+cmd vrsettings point fxaa left
+waitlog VRevival menu .*FXAA ON -> OFF .*DisableFxaa true 10
+cmd vrsettings point engine-rumble right
+waitlog VRevival menu .*ENGINE RUMBLE OFF -> ON .*EngineRumble true 10
+cmd vrsettings point dashboard-dialogue right
+waitlog VRevival menu .*DASHBOARD DIALOGUE OFF -> ON .*CockpitDialogueOnDashboard true 10
+cmd vrsettings point render-scale right
+waitlog VRevival menu .*RENDER SCALE 100% -> 105% .*RenderScale 1[.,]05 10
+waitlog Render resolution: eye .* x RenderScale 1[.,]05 x auto 15
+cmd vrsettings point render-scale left
+waitlog VRevival menu .*RENDER SCALE 105% -> 100% 10
 cmd vrpress back
 waitlog VRevival menu: closed 10
 wait 2
@@ -74,6 +89,8 @@ cmd press DPadDown 0.12
 wait 0.8
 cmd press DPadDown 0.12
 wait 0.8
+cmd press DPadDown 0.12
+wait 0.8
 cmd vrsettings
 cmd press DPadLeft 0.12
 wait 1
@@ -84,7 +101,7 @@ cmd focus
 capture 66-window-changed
 mirror 66-window-changed
 cmd vrsettings check open
-waitlog vrsettings check open: .*rows 15 of 15 in the picture.*-> vrsettings check ok 10
+waitlog vrsettings check open: .*rows 19 of 19 in the picture.*-> vrsettings check ok 10
 cmd vrpress back
 wait 3
 cmd menu

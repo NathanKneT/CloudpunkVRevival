@@ -50,11 +50,12 @@ namespace CloudpunkVR.Input
         public static Vector2 Move, Look;
         public static float Accelerate, Brake;
         public static Button Interact, Back, FreeLook, Inventory, StrafeLeft, StrafeRight, Menu, Map, SwitchView, ToggleHud, Recenter, ClickLeft, ClickRight;
+        public static Button GrabLeft, GrabRight;
         public static HandPose LeftHand, RightHand;
         public static readonly HandSkeleton LeftSkeleton = new HandSkeleton(), RightSkeleton = new HandSkeleton();
 
         private static ulong set, move, look, accelerate, brake, interact, back, freeLook, inventory, strafeL, strafeR, menu, map, switchView, toggleHud, recenter, clickL, clickR, poseL, poseR, skelL, skelR, thumbL, thumbR, indexL, indexR, hapticL, hapticR,
-            middleL, middleR, squeezeL, squeezeR, indexNearL, indexNearR, middleNearL, middleNearR;
+            middleL, middleR, squeezeL, squeezeR, indexNearL, indexNearR, middleNearL, middleNearR, grabL, grabR;
         private static readonly VRBoneTransform_t[] boneBuffer = new VRBoneTransform_t[HandSkeleton.BoneCount];
         private static VRActiveActionSet_t[] activeSets;
         private static float nextRetry;
@@ -82,6 +83,7 @@ namespace CloudpunkVR.Input
             accelerate = Act("in/accelerate"); brake = Act("in/brake");
             interact = Act("in/interact"); back = Act("in/back"); freeLook = Act("in/freelook"); inventory = Act("in/inventory");
             strafeL = Act("in/strafeleft"); strafeR = Act("in/straferight");
+            grabL = Act("in/grableft"); grabR = Act("in/grabright");
             menu = Act("in/menu"); map = Act("in/map"); switchView = Act("in/switchview"); toggleHud = Act("in/togglehud");
             recenter = Act("in/recenter"); clickL = Act("in/clickleft"); clickR = Act("in/clickright");
             poseL = Act("in/poseleft"); poseR = Act("in/poseright");
@@ -156,9 +158,11 @@ namespace CloudpunkVR.Input
         private static void ReadActions()
         {
             Move = Look = Vector2.zero; // no stale values over a failed read
+            Accelerate = Brake = 0f;
             // a failed read keeps what's held but not the edges, or a stale press fires every frame
             Interact = Held(Interact); Back = Held(Back); FreeLook = Held(FreeLook); Inventory = Held(Inventory);
             StrafeLeft = Held(StrafeLeft); StrafeRight = Held(StrafeRight);
+            GrabLeft = Held(GrabLeft); GrabRight = Held(GrabRight);
             Menu = Held(Menu); Map = Held(Map); SwitchView = Held(SwitchView); ToggleHud = Held(ToggleHud);
             Recenter = Held(Recenter); ClickLeft = Held(ClickLeft); ClickRight = Held(ClickRight);
             var input = OpenVR.Input;
@@ -169,6 +173,16 @@ namespace CloudpunkVR.Input
             Accelerate = Vec1(accelerate); Brake = Vec1(brake);
             Interact = Digital(interact); Back = Digital(back); FreeLook = Digital(freeLook); Inventory = Digital(inventory);
             StrafeLeft = Digital(strafeL); StrafeRight = Digital(strafeR);
+            if (IsFrameController)
+            {
+                GrabLeft = GrabButton(GrabLeft, StrafeLeft, Digital(grabL));
+                GrabRight = GrabButton(GrabRight, StrafeRight, Digital(grabR));
+            }
+            else
+            {
+                GrabLeft = StrafeLeft;
+                GrabRight = StrafeRight;
+            }
             Menu = Digital(menu); Map = Digital(map); SwitchView = Digital(switchView); ToggleHud = Digital(toggleHud);
             Recenter = Digital(recenter); ClickLeft = Digital(clickL); ClickRight = Digital(clickR);
             var universe = VR.VRSession.TrackingUniverse;
@@ -181,6 +195,17 @@ namespace CloudpunkVR.Input
         }
 
         private static Button Held(Button b) => new Button { Down = b.Down };
+
+        private static Button GrabButton(Button previous, Button strafe, Button grip)
+        {
+            bool down = strafe.Down || grip.Down;
+            return new Button
+            {
+                Down = down,
+                Pressed = down && !previous.Down && (strafe.Pressed || grip.Pressed),
+                Released = !down && previous.Down,
+            };
+        }
 
         private static FingerTouch Touch(ulong thumb, ulong index, ulong middle, ulong squeeze, ulong indexNear, ulong middleNear)
         {
@@ -291,6 +316,7 @@ namespace CloudpunkVR.Input
 
         /// <summary>"playstation_vr2_sense", "oculus_touch", "knuckles"..., right hand first. Empty if none.</summary>
         public static string ControllerType { get; private set; } = "";
+        public static bool IsFrameController => ControllerType == "frame_controller";
         private static float nextTypeCheck;
 
         public static void RefreshControllerType()
@@ -325,12 +351,29 @@ namespace CloudpunkVR.Input
         private static void LogBindings()
         {
             bindingTries++;
-            string menuAt, mapAt;
-            try { menuAt = BoundTo(menu); mapAt = BoundTo(map); }
+            bool frame = IsFrameController;
+            string menuAt, mapAt, recenterAt, leftGrabAt = "", rightGrabAt = "";
+            string confirmAt = "", leftClickAt = "", rightClickAt = "";
+            try
+            {
+                menuAt = BoundTo(menu); mapAt = BoundTo(map); recenterAt = BoundTo(recenter);
+                if (frame)
+                {
+                    leftGrabAt = BoundTo(grabL); rightGrabAt = BoundTo(grabR);
+                    confirmAt = BoundTo(interact); leftClickAt = BoundTo(clickL); rightClickAt = BoundTo(clickR);
+                }
+            }
             catch (Exception) { bindingTries = int.MaxValue; return; } // an older SteamVR without binding info
-            if (menuAt.Length == 0 && mapAt.Length == 0 && bindingTries < 10) return; // last try logs anyway
+            bool waiting = menuAt.Length == 0 && mapAt.Length == 0 && recenterAt.Length == 0;
+            if (frame && (leftGrabAt.Length == 0 || rightGrabAt.Length == 0)) waiting = true;
+            if (waiting && bindingTries < 10) return; // last try logs anyway
             bindingTries = int.MaxValue;
-            Plugin.L.LogInfo($"Bindings ({ControllerType}): pause menu on {(menuAt.Length > 0 ? menuAt : "nothing")}, map on {(mapAt.Length > 0 ? mapAt : "nothing")}.");
+            Plugin.L.LogInfo($"Bindings ({ControllerType}): pause menu on {(menuAt.Length > 0 ? menuAt : "nothing")}, map on {(mapAt.Length > 0 ? mapAt : "nothing")}, recenter on {(recenterAt.Length > 0 ? recenterAt : "nothing")}.");
+            if (frame)
+            {
+                Plugin.L.LogInfo($"Steam Frame grip bindings: left {(leftGrabAt.Length > 0 ? leftGrabAt : "unbound")}, right {(rightGrabAt.Length > 0 ? rightGrabAt : "unbound")}.");
+                Plugin.L.LogInfo($"Steam Frame menu bindings: A '{confirmAt}', left trigger '{leftClickAt}', right trigger '{rightClickAt}'.");
+            }
             if (ControllerType == "playstation_vr2_sense" && mapAt.Contains("/input/create"))
                 Plugin.L.LogInfo("The map is on Create, which the PS VR2 driver's SteamVR bindings also use for a screenshot, unless it was taken off there (see the README).");
         }

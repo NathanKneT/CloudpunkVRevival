@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace CloudpunkVR.UI
 {
-    /// <summary>Menu laser: selects like the gamepad, trigger presses Cross. Mouse-only widgets are out of reach.</summary>
+    /// <summary>Menu laser: selects like the gamepad. Mouse-only widgets are out of reach.</summary>
     internal static class LaserPointer
     {
         public static bool PointingAtPanel { get; private set; }
@@ -18,6 +18,9 @@ namespace CloudpunkVR.UI
         private static Material dotMaterial;
         private static Transform dot;
         private static GameObject lastHover;
+        private static bool frameTriggerLeftDown, frameTriggerRightDown;
+        private static MenuButton pendingFrameTitleButton;
+        private static int lastFrameTitleSubmit = -1, frameMenuLogs;
         private static Il2CppSystem.Collections.Generic.List<RaycastResult> results;
         private static readonly Color Neon = new Color(0.15f, 0.95f, 1f, 1f);
 
@@ -90,6 +93,14 @@ namespace CloudpunkVR.UI
         {
             PointingAtPanel = false;
             if (line == null) return;
+            bool frame = SteamVRInput.IsFrameController;
+            bool leftClick = SteamVRInput.ClickLeft.Pressed, rightClick = SteamVRInput.ClickRight.Pressed;
+            if (frame)
+            {
+                leftClick = FrameTriggerPressed(SteamVRInput.ClickLeft.Down, SteamVRInput.Brake, ref frameTriggerLeftDown);
+                rightClick = FrameTriggerPressed(SteamVRInput.ClickRight.Down, SteamVRInput.Accelerate, ref frameTriggerRightDown);
+            }
+
             if (!VRUI.Interactive)
             {
                 Hide();
@@ -100,19 +111,42 @@ namespace CloudpunkVR.UI
             if (SteamVRInput.Ready)
             {
                 // trigger on the other hand switches the pointer
-                if (SteamVRInput.ClickLeft.Pressed && !LeftActive) { LeftActive = true; return; }
-                if (SteamVRInput.ClickRight.Pressed && LeftActive) { LeftActive = false; return; }
-                UpdateLaser();
+                if (leftClick && !LeftActive)
+                {
+                    LeftActive = true;
+                    if (!frame) return;
+                }
+                else if (rightClick && LeftActive)
+                {
+                    LeftActive = false;
+                    if (!frame) return;
+                }
+                bool click = LeftActive ? leftClick : rightClick;
+                UpdateLaser(click && (!frame || !FrameTiming.QueryDashboard()));
             }
             else Hide();
 
             if (!PointingAtPanel) UpdateGaze();
         }
 
-        private static void UpdateLaser()
+        // The analog pull and the later digital click are one press until the trigger is released.
+        private static bool FrameTriggerPressed(bool clicked, float pull, ref bool held)
+        {
+            bool down = clicked || pull >= (held ? 0.35f : 0.65f);
+            bool pressed = down && !held;
+            held = down;
+            return pressed;
+        }
+
+        private static void UpdateLaser(bool click)
         {
             var hand = LeftActive ? SteamVRInput.LeftHand : SteamVRInput.RightHand;
-            if (!hand.Valid) { Hide(); return; }
+            if (!hand.Valid)
+            {
+                if (click) LogFrameMenu("trigger press without a tracked pointer");
+                Hide();
+                return;
+            }
             CameraDriver.TrackingToWorld(hand.Position, hand.Rotation, out var origin, out var rot);
             Vector3 dir = rot * Vector3.forward;
 
@@ -121,6 +155,7 @@ namespace CloudpunkVR.UI
 
             if (!VRUI.RayToPixel(origin, dir, out var pixel, out var hit))
             {
+                if (click) LogFrameMenu("trigger press outside the panel");
                 // clean frame: laser only while it's on the panel
                 if (Film.CleanFrame.HidesOverlays) line.enabled = false;
                 else line.SetPosition(1, origin + dir * 1.5f);
@@ -145,16 +180,65 @@ namespace CloudpunkVR.UI
                 lastHover = null;
             }
 
-            bool click = LeftActive ? SteamVRInput.ClickLeft.Pressed : SteamVRInput.ClickRight.Pressed;
-            if (click && target != null && MenuValues.Click(target, pixel))
+            if (!click) return;
+            if (target == null)
             {
-                // option row, value already changed
+                LogFrameMenu("trigger press over the panel without a selectable button");
+                return;
             }
-            else if (click && target != null)
+            if (MenuValues.Click(target, pixel)) return;
+
+            var button = FrameTitleButton(target);
+            if (button != null)
             {
-                // Cross, the game's own submit path
-                VirtualGamepad.Hold(InputControlType.Action1, 0.1f);
-                Haptics.UiTick(0.02f, 0.5f, 160f);
+                if (lastFrameTitleSubmit != Time.frameCount) pendingFrameTitleButton = button;
+            }
+            else VirtualGamepad.Hold(InputControlType.Action1, 0.1f);
+            Haptics.UiTick(0.02f, 0.5f, 160f);
+        }
+
+        private static MenuButton FrameTitleButton(GameObject target)
+        {
+            if (!SteamVRInput.IsFrameController || CameraDriver.Mode != ViewMode.Menu || !VRUI.Interactive || target == null)
+                return null;
+            return target.GetComponent<MenuButton>();
+        }
+
+        // Run the native menu handler during Update, outside the render callback.
+        public static bool SubmitFrameTitleMenu(bool confirmPressed)
+        {
+            var button = pendingFrameTitleButton;
+            pendingFrameTitleButton = null;
+            if (!SteamVRInput.IsFrameController || CameraDriver.Mode != ViewMode.Menu || !VRUI.Interactive)
+                return false;
+            if (!confirmPressed && button == null) return false;
+
+            var es = EventSystem.current;
+            if (button == null && es != null)
+                button = FrameTitleButton(PointingAtPanel && lastHover != null ? lastHover : es.currentSelectedGameObject);
+            if (button == null)
+            {
+                if (confirmPressed) LogFrameMenu("A press without a selected main-menu button");
+                return false;
+            }
+
+            var game = Global.Instance;
+            if (es != null && button.isActiveAndEnabled && (button.button == null || button.button.IsInteractable()) &&
+                game != null && !game.blockMenuInput && !FrameTiming.QueryDashboard())
+            {
+                lastFrameTitleSubmit = Time.frameCount;
+                button.OnSubmit(new BaseEventData(es));
+                LogFrameMenu($"submitted '{button.name}'");
+            }
+            return confirmPressed;
+        }
+
+        private static void LogFrameMenu(string message)
+        {
+            if (SteamVRInput.IsFrameController && CameraDriver.Mode == ViewMode.Menu && frameMenuLogs < 8)
+            {
+                frameMenuLogs++;
+                Plugin.L.LogInfo("Steam Frame main menu: " + message + ".");
             }
         }
 

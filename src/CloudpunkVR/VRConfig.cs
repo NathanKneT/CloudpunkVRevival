@@ -14,6 +14,8 @@ namespace CloudpunkVR
     internal static class VRConfig
     {
         // General
+        public const float RenderScaleMin = 0.5f;
+        public const float RenderScaleMax = 1.25f;
         public static ConfigEntry<int> MaxEyeResolution;
         public static ConfigEntry<float> RenderScale;
         public static ConfigEntry<bool> AutoRenderScale;
@@ -71,6 +73,7 @@ namespace CloudpunkVR
         public static ConfigEntry<PanelFollow> MenuFollow;
         public static ConfigEntry<bool> WristDisplay;
         public static ConfigEntry<bool> HudOnWindshield;
+        public static ConfigEntry<bool> CockpitDialogueOnDashboard;
         public static ConfigEntry<bool> CockpitRadar;
         public static ConfigEntry<bool> SkipTitleScreen;
         public static ConfigEntry<bool> MenuSign;
@@ -84,6 +87,7 @@ namespace CloudpunkVR
         public static ConfigEntry<bool> AdaptiveTriggers;
 
         // Performance
+        public static ConfigEntry<bool> DisableFxaa;
         public static ConfigEntry<float> TrafficDensity;
         public static ConfigEntry<MirrorQuality> Mirrors;
 
@@ -115,11 +119,11 @@ namespace CloudpunkVR
         {
             // [General] StartInVR is bound by the preloader patcher
             MaxEyeResolution = cfg.Bind("General", "MaxEyeResolution", 2200, new ConfigDescription(
-                "Largest side, in pixels, of the image drawn for each eye. SteamVR sizes it from the graphics card, not from the game: on a recent card it asks for over 4000 x 4000 per eye, four times the pixels of a PS VR2's screen, which this game cannot draw 90 or 120 times a second. 2200 is a little more than most headsets' screens, but less than very high-resolution ones (2560 and more per eye): raise it to your headset's width or more there. At 90 Hz try 2400. Raise it for sharpness if the log shows room (Performance lines), lower it if the game stutters; 0 always uses SteamVR's size (with AutoRenderScale = false and RenderScale = 1 the mod then leaves the eye resolution alone).",
+                "Maximum length, in pixels, of the longest side of the base eye image. Set to 0 to use SteamVR's recommended size as the base. RenderScale and AutoRenderScale apply afterward.",
                 new AcceptableValueRange<int>(0, 8192)));
             RenderScale = cfg.Bind("General", "RenderScale", 1.0f, new ConfigDescription(
-                "Share of each eye's resolution (after MaxEyeResolution) actually drawn, per side (0.5 to 1). Lower it if the game stutters.",
-                new AcceptableValueRange<float>(0.5f, 1f)));
+                "Multiplier for each side of the eye image after MaxEyeResolution, from 50% to 125%. Values above 100% supersample beyond the base cap. AutoRenderScale may reduce the result during play.",
+                new AcceptableValueRange<float>(RenderScaleMin, RenderScaleMax)));
             StereoFixes = cfg.Bind("General", "StereoFixes", true,
                 "Fix the game's image effects that come out different in the two eyes: no bloom smoothing over time, lens flares, lens dirt or starburst; no volumetric light smoothing over time; no sun rays; the sky, the city's fog and the volumetric light's beams and halos drawn for each eye. false keeps the game's own settings (from the next launch).");
             AutoRenderScale = cfg.Bind("General", "AutoRenderScale", true,
@@ -224,7 +228,9 @@ namespace CloudpunkVR
             WristDisplay = cfg.Bind("Interface", "WristDisplay", true,
                 "Look at the back of your left wrist, as at a watch: where you are, your jobs and their distance, the last lines said to you; on foot also the game's minimap, money and fuel, which then leave the view in front of you.");
             HudOnWindshield = cfg.Bind("Interface", "HudOnWindshield", true,
-                "In the cockpit, the HUD is fixed to the HOVA's windscreen like a head-up display instead of following your head. Calls and lines then show there once, straight ahead just above the dashboard, and the game's own copy on the dashboard is hidden; false, or the game's HUD hidden, leaves them on the dashboard as the game has them.");
+                "In the cockpit, the HUD is fixed to the HOVA's windscreen instead of following your head. CockpitDialogueOnDashboard controls whether calls and dialogue use the dashboard when this HUD is visible.");
+            CockpitDialogueOnDashboard = cfg.Bind("Interface", "CockpitDialogueOnDashboard", false,
+                "Use the game's left dashboard screen for calls and dialogue in the cockpit, even when the rest of the HUD is on the windscreen.");
             CockpitRadar = cfg.Bind("Interface", "CockpitRadar", false,
                 "In the cockpit, a round copy of the game's radar also shows low on the right of the HUD, on the windscreen, so you see it without turning your head to the dashboard's side screen. Off by default: the dashboard's screen already shows the minimap (it stays as it is either way).");
             SkipTitleScreen = cfg.Bind("Interface", "SkipTitleScreen", true,
@@ -244,10 +250,12 @@ namespace CloudpunkVR
             HapticsStrength = cfg.Bind("Feedback", "HapticsStrength", 1f, new ConfigDescription(
                 "Scales every vibration from the mod (0 to 2).", new AcceptableValueRange<float>(0f, 2f)));
             EngineRumble = cfg.Bind("Feedback", "EngineRumble", true,
-                "A light hum in both hands while the HOVA's engine pulls, stronger with throttle and speed.");
+                "Continuous engine vibration in both hands, including while the HOVA idles.");
             AdaptiveTriggers = cfg.Bind("Feedback", "AdaptiveTriggers", true,
                 "PS VR2 Sense with the PSVR2 Toolkit: a throttle spring on R2 and a firmer brake on L2 in the HOVA, a buzzing throttle during a boost, a stiff one without fuel. Menus free both triggers.");
 
+            DisableFxaa = cfg.Bind("Performance", "DisableFxaa", false,
+                "Disable the game's FXAA filter in VR for a sharper image. Fine edges may shimmer more.");
             TrafficDensity = cfg.Bind("Performance", "TrafficDensity", 1f, new ConfigDescription(
                 "Share of the cars and pedestrians the game's quality option allows (0.25 to 1). Lower it if the city stutters in the headset; cars change at the next load.",
                 new AcceptableValueRange<float>(0.25f, 1f)));
@@ -292,7 +300,7 @@ namespace CloudpunkVR
             CleanFrame = cfg.Bind("Filming", "CleanFrame", false,
                 "Clean frame, for filming: the picture without any interface. The game's HUD (minimap, money and fuel, jobs, the cockpit's district sign, its prompts like PARK VEHICLE), and the mod's own (the windscreen HUD, the wrist display, the radar, the laser away from a menu, the comfort vignette, the passage card, the glow on what you look at) all go; Rania's hands, the wheel, the lever, the coffee, Camus, the cockpit and its mirrors stay. In VR (the headset, so the spectator view too) and in the flat game. Menus, the map and the inventory still open and show as usual. Read at start: true starts with it on. CleanFrameKey switches it on and off while you play, whatever this says.");
             CleanFrameKeepDialogue = cfg.Bind("Filming", "CleanFrameKeepDialogue", true,
-                "With the clean frame on, keep the game's dialogue line (portrait, name and words, and a call's box) where it shows without it: on the windscreen in the cockpit, as the game's subtitle on foot. false hides it too.");
+                "With the clean frame on, keep the game's dialogue line (portrait, name and words, and a call's box) in its usual place in the cockpit or on foot. false hides it too.");
             CleanFrameKey = cfg.Bind("Filming", "CleanFrameKey", "F2",
                 "Key that switches the clean frame on and off, in VR and in the flat game, in the game's window or OBS's (pressed in another window, or with Alt or Ctrl held, it does nothing; don't give it to an OBS hotkey too). On the main menu it hides the menu itself for a title shot, and brings it back. A Unity key name as for [Spectator] Key; empty for none. Each time it switches the clean frame on, CleanFrameKeepDialogue and this line are read again from the file.");
 

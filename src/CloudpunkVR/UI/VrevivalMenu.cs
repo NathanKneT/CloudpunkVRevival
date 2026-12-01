@@ -170,6 +170,7 @@ namespace CloudpunkVR.UI
                     Live = () => "the wheel: " + WheelSteering.Describe(),
                 },
                 Switch("windshield", "COCKPIT", "HUD ON WINDSCREEN", "In the cockpit the HUD sits on the windscreen. Off: it follows your head.", VRConfig.HudOnWindshield),
+                Switch("dashboard-dialogue", "COCKPIT", "DASHBOARD DIALOGUE", "Use the left dashboard screen for calls and dialogue.", VRConfig.CockpitDialogueOnDashboard),
                 new Setting
                 {
                     Key = "vignette", Group = "COMFORT", Name = "COMFORT VIGNETTE",
@@ -221,6 +222,17 @@ namespace CloudpunkVR.UI
                     Write = v => { VRConfig.Haptics.Value = v > 0.001f; if (v > 0.001f) VRConfig.HapticsStrength.Value = v; },
                     Custom = v => $"{v * 100f:0}%", Entries = new ConfigEntryBase[] { VRConfig.Haptics, VRConfig.HapticsStrength },
                 },
+                Switch("engine-rumble", "OTHER", "ENGINE RUMBLE", "Continuous controller vibration while the HOVA engine runs.", VRConfig.EngineRumble),
+                Switch("fxaa", "OTHER", "FXAA", "On follows the game's quality setting. Off sharpens the image but can make edges shimmer.", VRConfig.DisableFxaa, inverted: true),
+                new Setting
+                {
+                    Key = "render-scale", Group = "OTHER", Name = "RENDER SCALE",
+                    Note = "Size per side of the VR image. Above 100% adds supersampling. Auto resolution may lower it in play.",
+                    Steps = new[] { VRConfig.RenderScaleMin, 0.6f, 0.7f, 0.8f, 0.9f, 1f, 1.05f, 1.10f, 1.15f, 1.20f, VRConfig.RenderScaleMax },
+                    Labels = new[] { "50%", "60%", "70%", "80%", "90%", "100%", "105%", "110%", "115%", "120%", "125%" },
+                    Read = () => VRConfig.RenderScale.Value, Write = v => VRConfig.RenderScale.Value = v,
+                    Custom = v => $"{v * 100f:0.#}%", Entries = new ConfigEntryBase[] { VRConfig.RenderScale },
+                },
                 new Setting
                 {
                     Key = "rain", Group = "OTHER", Name = "RAIN",
@@ -246,11 +258,11 @@ namespace CloudpunkVR.UI
 
         private const float Smooth = 1000f, Off = 2000f; // TURNING's keys past the snap angles
 
-        private static Setting Switch(string key, string group, string name, string note, ConfigEntry<bool> e, bool atStart = false) => new Setting
+        private static Setting Switch(string key, string group, string name, string note, ConfigEntry<bool> e, bool atStart = false, bool inverted = false) => new Setting
         {
             Key = key, Group = group, Name = name, Note = note, AtStart = atStart,
             Steps = new[] { 0f, 1f }, Labels = new[] { "OFF", "ON" },
-            Read = () => e.Value ? 1f : 0f, Write = v => e.Value = v > 0.5f,
+            Read = () => e.Value != inverted ? 1f : 0f, Write = v => e.Value = (v > 0.5f) != inverted,
             Entries = new ConfigEntryBase[] { e },
         };
 
@@ -460,6 +472,7 @@ namespace CloudpunkVR.UI
             LayoutRebuilder.ForceRebuildLayoutImmediate(listRt);
             var root = window.GetComponent<RectTransform>();
             Rect area = root.rect;
+            FitSettingsList(root);
             float right = float.MinValue, rowH = 0f;
             for (int i = 0; i < settings.Length; i++)
             {
@@ -479,6 +492,21 @@ namespace CloudpunkVR.UI
             noteBox.pivot = new Vector2(0f, 1f);
             noteBox.anchoredPosition = new Vector2(x, top) - area.center;
             noteBox.sizeDelta = new Vector2(width, rowH * 4f);
+        }
+
+        private static void FitSettingsList(RectTransform root)
+        {
+            var first = firstLine.rect;
+            float top = root.InverseTransformPoint(firstLine.TransformPoint(new Vector3(first.xMin, first.yMax))).y;
+            var last = settings[settings.Length - 1].Row.GetComponent<RectTransform>();
+            float bottom = root.InverseTransformPoint(last.TransformPoint(new Vector3(last.rect.xMin, last.rect.yMin))).y;
+            float available = top - root.rect.yMin - 8f;
+            float height = top - bottom;
+            if (available <= 0f || height <= available) return;
+
+            float fit = available / height;
+            var scale = listRt.localScale;
+            listRt.localScale = new Vector3(scale.x * fit, scale.y * fit, scale.z);
         }
 
         // ---------------------------------------------------------------- made from the game's own menu

@@ -107,10 +107,12 @@ namespace CloudpunkVR.UI
                 return;
             }
             lastWindshield = windshield;
+            bool dashboardDialogue = VRConfig.CockpitDialogueOnDashboard.Value && CameraDriver.Mode == ViewMode.Cockpit;
             // rescan at once when a box starts fading in, so its piece shows the whole fade
             var g = Global.Instance;
-            if (g != null && ((!pieces[(int)Kind.Dialogue].Shown && g.dialogUI != null && g.dialogUI.fadingIn) ||
-                              (!pieces[(int)Kind.Call].Shown && g.incomingCallUI != null && g.incomingCallUI.fadingIn)))
+            if (!dashboardDialogue && g != null &&
+                ((!pieces[(int)Kind.Dialogue].Shown && g.dialogUI != null && g.dialogUI.fadingIn) ||
+                 (!pieces[(int)Kind.Call].Shown && g.incomingCallUI != null && g.incomingCallUI.fadingIn)))
                 nextScan = 0f;
             if (Time.unscaledTime >= nextScan)
             {
@@ -122,7 +124,9 @@ namespace CloudpunkVR.UI
             foreach (var p in pieces)
             {
                 // clean frame: subtitles only, if it keeps them
-                bool show = p.Moved && p.Placed && (p.Kind == Kind.Radar || p.Px.width > 1f) && Film.CleanFrame.ShowsHudPiece(Subtitle(p));
+                bool subtitle = Subtitle(p);
+                bool show = p.Moved && p.Placed && (p.Kind == Kind.Radar || p.Px.width > 1f) &&
+                            !(dashboardDialogue && subtitle) && Film.CleanFrame.ShowsHudPiece(subtitle);
                 if (show && !p.Shown) p.Deg = p.Target; // appear in place, no easing
                 else if (show) p.Deg = Rect.MinMaxRect(Mathf.Lerp(p.Deg.xMin, p.Target.xMin, k), Mathf.Lerp(p.Deg.yMin, p.Target.yMin, k),
                                                        Mathf.Lerp(p.Deg.xMax, p.Target.xMax, k), Mathf.Lerp(p.Deg.yMax, p.Target.yMax, k));

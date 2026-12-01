@@ -7,7 +7,7 @@
 #  1. at rest in the cockpit (ringing, typing, typed, next lines, the end)
 #  2. turning in place (no throttle, so nothing gets hit and shakes the cockpit)
 #  3. ringing in late during a district passage
-#  4. HudOnWindshield off: the game's own box on the dashboard, once, no HUD copy
+#  4. Dashboard Dialogue on with the windscreen HUD still enabled: only the game's dashboard box
 #  5. the game's HUD hidden by its own toggle: same, the game's box once
 #  6. on foot: nothing changes, low in the middle of the gaze like a subtitle
 #  7. while boarding
@@ -18,7 +18,7 @@
 # mm from one frame to the next. Each `call check <label>` ends "-> call check ok" (else "FAILED:" and why), with
 # "nothing of the cockpit behind the box" on the windscreen.
 # Captures: in the cockpit, one box only (portrait, name, words) on the windscreen just above the dashboard, not over
-# the wheel or the side screens. 62-off-* and 62-hudhidden-*: only the game's own box on the dashboard. 62-onfoot: the
+# the wheel or the side screens. 62-dashboard-* and 62-hudhidden-*: only the game's own box on the dashboard. 62-onfoot: the
 # subtitle low in the middle.
 waitlog Scenes: Main 120
 wait 12
@@ -29,6 +29,8 @@ waitlog Cockpit view on 220
 waitlog Coffee: (holder on|no cup) 30
 wait 4
 cmd menu close
+cmd call windshield on
+cmd call dashboard off
 cmd status
 cmd hud
 capture 62-cockpit-before
@@ -101,20 +103,20 @@ cmd call next
 wait 3
 cmd call next
 waitlog call watch 3: (over|stopped) 60
-# 4. HudOnWindshield off: the game's own boxes on the dashboard, once, no HUD copy
-cmd call windshield off
+# 4. Dashboard Dialogue on: only the game's dashboard boxes, with the windscreen HUD still enabled
+cmd call dashboard on
 wait 1
 cmd call Control 2
 waitlog call watch 4: ringing 10
 wait 0.5
-cmd call check off-ringing
-capture 62-off-ringing
-mirror 62-off-ringing
+cmd call check dashboard-ringing
+capture 62-dashboard-ringing
+mirror 62-dashboard-ringing
 waitlog call watch 4: talking 15
 wait 1
-cmd call check off-talking
-capture 62-off-talking
-mirror 62-off-talking
+cmd call check dashboard-talking
+capture 62-dashboard-talking
+mirror 62-dashboard-talking
 wait 2
 cmd call next
 wait 3
@@ -124,7 +126,7 @@ cmd call next
 wait 3
 cmd call next
 waitlog call watch 4: (over|stopped) 40
-cmd call windshield on
+cmd call dashboard off
 wait 1
 # 5. the game's HUD hidden by its own toggle: the game's box on the dashboard, once
 cmd call hud off
@@ -210,8 +212,8 @@ waitlog call check rest-ringing: .* -> call check ok 5
 waitlog call check rest-talking: .* -> call check ok 5
 waitlog call check turn: .* -> call check ok 5
 waitlog call check after-passage: .* -> call check ok 5
-waitlog call check off-ringing: .* -> call check ok 5
-waitlog call check off-talking: .* -> call check ok 5
+waitlog call check dashboard-ringing: .* -> call check ok 5
+waitlog call check dashboard-talking: .* -> call check ok 5
 waitlog call check hudhidden-ringing: .* -> call check ok 5
 waitlog call check hudhidden-talking: .* -> call check ok 5
 waitlog call check onfoot: .* -> call check ok 5

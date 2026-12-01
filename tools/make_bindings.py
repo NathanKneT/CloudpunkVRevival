@@ -21,6 +21,8 @@ ACTIONS = [
     ("brake", "vector1", "Brake and reverse (HOVA), sneak (on foot)", "Freiner et reculer (HOVA), discrétion (à pied)"),
     ("strafeleft", "boolean", "Strafe left (HOVA)", "Glisser à gauche (HOVA)"),
     ("straferight", "boolean", "Strafe right (HOVA)", "Glisser à droite (HOVA)"),
+    ("grableft", "boolean", "Grab with left hand", "Saisir de la main gauche"),
+    ("grabright", "boolean", "Grab with right hand", "Saisir de la main droite"),
     ("menu", "boolean", "Pause menu", "Menu pause"),
     ("map", "boolean", "Map", "Carte"),
     ("switchview", "boolean", "Cockpit or outside view", "Vue cockpit ou extérieure"),
@@ -54,7 +56,7 @@ HAND = [
     ("middlenearleft", "vector1", "Left middle finger near the grip", "Majeur gauche près du grip"),
     ("middlenearright", "vector1", "Right middle finger near the grip", "Majeur droit près du grip"),
 ]
-OPTIONAL = {"togglehud"}
+OPTIONAL = {"togglehud", "grableft", "grabright"}
 
 L, R = "/user/hand/left", "/user/hand/right"
 
@@ -213,6 +215,8 @@ FRAME = binding("frame_controller", "Cloudpunk VRevival - Steam Frame", [
     src(f"{L}/input/trigger", "trigger", {"pull": "brake", "click": "clickleft"}),
     src(f"{L}/input/bumper", "button", {"click": "strafeleft"}),
     src(f"{R}/input/bumper", "button", {"click": "straferight"}),
+    src(f"{L}/input/grip", "trigger", {"click": "grableft"}),
+    src(f"{R}/input/grip", "trigger", {"click": "grabright"}),
     src(f"{R}/input/menu", "button", {"click": "menu"}),
     src(f"{L}/input/view", "button", {"click": "map"}),
     src(f"{L}/input/dpad_up", "button", {"click": "switchview"}),

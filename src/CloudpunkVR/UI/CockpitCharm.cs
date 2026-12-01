@@ -11,7 +11,7 @@ namespace CloudpunkVR.UI
 {
     /// <summary>
     /// Camus's voxel head on a chain from the cockpit ceiling, for the hands to play with.
-    /// Own physics at 360 Hz in world orientation, so the HOVA's acceleration and turns swing it. Strafe button grabs it.
+    /// Own physics at 360 Hz in world orientation, so the HOVA's acceleration and turns swing it.
     /// </summary>
     internal static class CockpitCharm
     {
@@ -73,7 +73,7 @@ namespace CloudpunkVR.UI
             public N.Quaternion[] Rot, PrevRot;
             public bool Active, HadPrev, ControllerValid, Touching;
             public bool JustLetGo; // no push until the fingers have left it
-            public bool Swallow;   // this strafe press is the charm's until released
+            public bool Swallow;   // this grab press is the charm's until released
             public float Gap = float.MaxValue, Approach, LastTouch = -10f, LastTick = -10f, PressedAt = -10f;
             public N.Vector3 CtrlPos;
             public N.Quaternion CtrlRot = N.Quaternion.Identity;
@@ -695,8 +695,8 @@ namespace CloudpunkVR.UI
             bool live = !failed && shown;
             if (!live) Release();
             // wheel and lever read the buttons first (GrabArbiter)
-            Grip(left, SteamVRInput.StrafeLeft, InputControlType.LeftBumper, live);
-            Grip(right, SteamVRInput.StrafeRight, InputControlType.RightBumper, live);
+            Grip(left, SteamVRInput.GrabLeft, InputControlType.LeftBumper, live);
+            Grip(right, SteamVRInput.GrabRight, InputControlType.RightBumper, live);
         }
 
         private static void Grip(HandState h, SteamVRInput.Button button, InputControlType bumper, bool live)

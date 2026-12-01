@@ -23,8 +23,11 @@ namespace CloudpunkVR
             {
                 HovaBody.Restore(); // game scripts see the HOVA body as they left it
                 VirtualGamepad.Attach();
-                if (!VRSession.Active)
+                bool vrActive = VRSession.Active;
+                PerformanceTweaks.ApplyFxaaOverride(vrActive);
+                if (!vrActive)
                 {
+                    WindowFocus.SessionStopped();
                     FootView.SessionStopped(); // restore the game's camera blend
                     if (Time.unscaledTime > nextWaitLog)
                     {

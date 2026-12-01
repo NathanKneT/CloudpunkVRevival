@@ -8,8 +8,8 @@ using UnityEngine.UI;
 namespace CloudpunkVR.Patches
 {
     /// <summary>
-    /// With HudOnWindshield, the cockpit's dialogue and call boxes (low on the dashboard) are hidden and the HUD's
-    /// own boxes show their content instead. Two copies at once was hard to read.
+    /// With HudOnWindshield on and CockpitDialogueOnDashboard off, the cockpit's dialogue and call boxes
+    /// (low on the dashboard) are hidden and the HUD's own boxes show their content instead.
     /// </summary>
     internal static class CockpitBoxes
     {
@@ -25,11 +25,12 @@ namespace CloudpunkVR.Patches
         private static readonly HashSet<string> failed = new HashSet<string>();
         private static bool givingBack;
 
-        /// <summary>VR, HudOnWindshield, HUD shown, cockpit view. The cockpit flag outlives getting out, hence IsInVehicle.</summary>
+        /// <summary>VR, HUD shown in the cockpit, dialogue on the windscreen. The cockpit flag outlives getting out, hence IsInVehicle.</summary>
         public static bool KeepOnHud()
         {
             var g = Global.Instance;
-            bool keep = VR.VRSession.Active && VRConfig.HudOnWindshield.Value && g != null && Global.IsInVehicle && Global.IsInVehicleCockpit && !g.optionDisableHUD;
+            bool keep = VR.VRSession.Active && VRConfig.HudOnWindshield.Value && !VRConfig.CockpitDialogueOnDashboard.Value &&
+                        g != null && Global.IsInVehicle && Global.IsInVehicleCockpit && !g.optionDisableHUD;
             if (keep && !logged)
             {
                 logged = true;

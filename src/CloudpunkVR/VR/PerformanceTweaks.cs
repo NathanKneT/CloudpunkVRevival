@@ -16,6 +16,35 @@ namespace CloudpunkVR.VR
         private static readonly Dictionary<IntPtr, (int game, int ours)> people = new Dictionary<IntPtr, (int, int)>();
         private static readonly Dictionary<IntPtr, (int game, int ours)> robots = new Dictionary<IntPtr, (int, int)>();
         private static bool warned;
+        private static FXAA disabledFxaa;
+        private static float nextFxaaCheck;
+
+        public static void ApplyFxaaOverride(bool vrActive)
+        {
+            if (!vrActive || !VRConfig.DisableFxaa.Value)
+            {
+                if (!ReferenceEquals(disabledFxaa, null) || nextFxaaCheck != 0f) RestoreFxaa();
+                return;
+            }
+
+            float now = Time.unscaledTime;
+            if (now < nextFxaaCheck) return;
+            var game = Global.Instance;
+            var fxaa = game != null ? game.qualityFXAA : null;
+            if (fxaa != disabledFxaa) RestoreFxaa();
+            nextFxaaCheck = now + 0.25f;
+            if (fxaa == null || !fxaa.enabled) return;
+
+            disabledFxaa = fxaa;
+            fxaa.enabled = false;
+        }
+
+        public static void RestoreFxaa()
+        {
+            if (disabledFxaa != null) disabledFxaa.enabled = true;
+            disabledFxaa = null;
+            nextFxaaCheck = 0f;
+        }
 
         public static float Density => Mathf.Clamp(VRConfig.TrafficDensity.Value, 0.25f, 1f);
 
@@ -91,6 +120,13 @@ namespace CloudpunkVR.VR
             warned = true;
             Plugin.L.LogWarning(message);
         }
+    }
+
+    [HarmonyPatch(typeof(Global), nameof(Global.SetQualityLevel))]
+    internal static class RestoreFxaaBeforeQualityChange
+    {
+        // The game must see its own FXAA state before applying the new preset.
+        private static void Prefix() => PerformanceTweaks.RestoreFxaa();
     }
 
     /// <summary>

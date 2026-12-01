@@ -59,7 +59,7 @@ PS VR2 Sense:
 
 In menus, point and pull a trigger. With the PSVR2 Toolkit you can also just look at a button and press Cross. On foot, crouch for real to sneak, and reach out with L1 / R1 to take things or talk.
 
-Other controllers: A/B/X/Y for Cross/Circle/Square/Triangle (X/Y are the left A/B on Index), grips for L1/R1 (bumpers on Steam Frame), Menu for Options, stick clicks for L3/R3. The map is View on Steam Frame, and on Index the pause menu and map are the right and left trackpad presses. The in-game prompts show your controller's buttons, and everything can be rebound in SteamVR's controller bindings.
+Other controllers: A/B/X/Y for Cross/Circle/Square/Triangle (X/Y are the left A/B on Index), grips for L1/R1, Menu for Options, stick clicks for L3/R3. On Steam Frame, use the bumpers to strafe, squeeze either grip to grab with that hand, and press View for the map. On Index, the pause menu and map are the right and left trackpad presses. The in-game prompts show your controller's buttons, and everything can be rebound in SteamVR's controller bindings.
 
 ## Settings
 
@@ -69,6 +69,7 @@ In VR, open the pause menu and pick **VREVIVAL**, right under OPTIONS. Changes a
 |---|---|
 | Wheel sensitivity | How far you turn the wheel for full steer: 25, 35, 50 or 65° |
 | HUD on windscreen | The cockpit HUD sits on the windscreen. Off: it follows your head |
+| Dashboard dialogue | Calls and dialogue appear on the left dashboard screen |
 | Comfort vignette | Darker edges on hard turns, drops and crashes: off, light, normal, strong |
 | Turning on foot | Snap 30, snap 45, smooth, or off to turn with your body |
 | First person | First person on foot. Off: the game's camera behind Rania |
@@ -76,6 +77,9 @@ In VR, open the pause menu and pick **VREVIVAL**, right under OPTIONS. Changes a
 | Crouch to sneak | Crouch for real to sneak |
 | HUD distance / size | How far the HUD floats and how big its pieces are |
 | Vibration | Off, light, normal, strong |
+| Engine rumble | Continuous HOVA vibration in both hands |
+| FXAA | Follow the game’s quality preset or switch FXAA off in VR |
+| Render scale | 50–125% per side of the base eye image. Above 100% increases GPU load |
 | Rain | World: drops fall around you. Overlay: the game's streaks. Off |
 | Menu sign | VREVIVAL under the main menu's neon sign |
 | Skip title screen | No "press any key" at start (after a restart) |

@@ -122,6 +122,62 @@ namespace CloudpunkVR.VR
             }
         }
 
+        private static float nextOriginCheck;
+        private static (ETrackingUniverseOrigin space, Vector3 position, Quaternion rotation)? lastTrackingOrigin;
+        private static bool originCheckWarned;
+
+        public static void ClearTrackingOrigin()
+        {
+            lastTrackingOrigin = null;
+            nextOriginCheck = 0f;
+        }
+
+        /// <summary>Detect SteamVR recentering without consuming events Unity also uses.</summary>
+        public static bool TrackingOriginChanged()
+        {
+            if (Time.unscaledTime < nextOriginCheck) return false;
+            nextOriginCheck = Time.unscaledTime + 0.25f;
+            try
+            {
+                var system = OpenVR.System;
+                if (system == null) return false;
+                var space = TrackingUniverse;
+                if (space == ETrackingUniverseOrigin.TrackingUniverseRawAndUncalibrated) return false;
+
+                var rawToStanding = system.GetRawZeroPoseToStandingAbsoluteTrackingPose();
+                if (!ValidOrigin(rawToStanding)) return false;
+                ToUnity(rawToStanding, out var position, out var rotation);
+                if (space == ETrackingUniverseOrigin.TrackingUniverseSeated)
+                {
+                    var seatedToStanding = system.GetSeatedZeroPoseToStandingAbsoluteTrackingPose();
+                    if (!ValidOrigin(seatedToStanding)) return false;
+                    ToUnity(seatedToStanding, out var seatPosition, out var seatRotation);
+                    var standingToSeat = Quaternion.Inverse(seatRotation);
+                    position = standingToSeat * (position - seatPosition);
+                    rotation = standingToSeat * rotation;
+                }
+
+                var previous = lastTrackingOrigin;
+                bool changed = previous.HasValue && (space != previous.Value.space ||
+                    (position - previous.Value.position).sqrMagnitude > 0.0001f ||
+                    Quaternion.Angle(rotation, previous.Value.rotation) > 0.5f);
+                if (!previous.HasValue || changed) lastTrackingOrigin = (space, position, rotation);
+                return changed;
+            }
+            catch (Exception e)
+            {
+                if (!originCheckWarned)
+                {
+                    originCheckWarned = true;
+                    Plugin.L.LogWarning("SteamVR tracking origin could not be read: " + e.Message);
+                }
+                return false;
+            }
+        }
+
+        private static bool ValidOrigin(HmdMatrix34_t matrix) =>
+            new Vector3(matrix.m2, matrix.m6, matrix.m10).sqrMagnitude > 0.5f;
+
         /// <summary>OpenVR (right-handed) pose to Unity (left-handed).</summary>
         public static void ToUnity(HmdMatrix34_t p, out Vector3 pos, out Quaternion rot)
         {

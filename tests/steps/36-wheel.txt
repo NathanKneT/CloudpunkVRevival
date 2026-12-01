@@ -15,6 +15,13 @@ wait 6
 cmd continue
 waitlog Cockpit view on 220
 wait 4
+cmd headlook 0 35
+wait 0.5
+cmd vrpress recenter
+waitlog View recentered in Cockpit: heading error [0-2]\.[0-9] deg 10
+cmd headlook
+cmd recenter
+wait 0.5
 cmd wheel lock 35
 cmd wheel
 capture 36-wheel-rest

@@ -100,8 +100,8 @@ namespace CloudpunkVR.Input
                 Plugin.L.LogInfo($"Reach (simulated): left hand interacts with '{target.name}', outline {targetBounds.center} size {targetBounds.size}.");
                 return;
             }
-            Hand(true, SteamVRInput.LeftHand, SteamVRInput.StrafeLeft, ref leftNear);
-            Hand(false, SteamVRInput.RightHand, SteamVRInput.StrafeRight, ref rightNear);
+            Hand(true, SteamVRInput.LeftHand, SteamVRInput.GrabLeft, ref leftNear);
+            Hand(false, SteamVRInput.RightHand, SteamVRInput.GrabRight, ref rightNear);
         }
 
         private static void Hand(bool left, SteamVRInput.HandPose pose, SteamVRInput.Button grip, ref bool near)

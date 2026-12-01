@@ -29,7 +29,9 @@ namespace CloudpunkVR.VR
 
         private static Vector3 calibPosition;
         private static Quaternion calibYawInverse = Quaternion.identity;
-        private static bool calibrated;
+        private static Quaternion cockpitYawCorrection = Quaternion.identity;
+        private static Quaternion poseYawInverse = Quaternion.identity;
+        private static bool calibrated, recenterRequested, steamVrRecenterPending;
         private static float footYaw;
         private static ViewMode lastMode = ViewMode.Startup, loggedMode = ViewMode.Startup;
         private static Quaternion lastAnchorRot = Quaternion.identity;
@@ -57,7 +59,9 @@ namespace CloudpunkVR.VR
 
         public static void Recenter()
         {
+            recenterRequested = true;
             calibrated = false;
+            UI.VRUI.PlaceAgain();
             if (Mode == ViewMode.OnFoot && ViewCamera != null) footYaw = Yaw(ViewCamera.transform.rotation);
         }
 
@@ -105,13 +109,13 @@ namespace CloudpunkVR.VR
         /// <summary>Same calibration as the head.</summary>
         public static void TrackingToWorld(Vector3 p, Quaternion r, out Vector3 wp, out Quaternion wr)
         {
-            wp = AnchorPosition + AnchorRotation * (calibYawInverse * (p - calibPosition)) + Vector3.up * VRConfig.HeightOffset.Value;
-            wr = AnchorRotation * calibYawInverse * r;
+            wp = AnchorPosition + AnchorRotation * (poseYawInverse * (p - calibPosition)) + Vector3.up * VRConfig.HeightOffset.Value;
+            wr = AnchorRotation * poseYawInverse * r;
         }
 
         public static void WorldToTracking(Vector3 wp, Quaternion wr, out Vector3 p, out Quaternion r)
         {
-            Quaternion toTracking = Quaternion.Inverse(AnchorRotation * calibYawInverse);
+            Quaternion toTracking = Quaternion.Inverse(AnchorRotation * poseYawInverse);
             p = calibPosition + toTracking * (wp - AnchorPosition - Vector3.up * VRConfig.HeightOffset.Value);
             r = toTracking * wr;
         }
@@ -122,15 +126,6 @@ namespace CloudpunkVR.VR
             hullFixValid = gameFixValid = CockpitAligned = false; // set again once the cockpit is placed
             VRSession.SampleHead();
             if (!VRSession.HeadValid) return;
-
-            if (!calibrated)
-            {
-                calibPosition = VRSession.HeadPosition;
-                calibYawInverse = Quaternion.Inverse(Quaternion.Euler(0f, Yaw(VRSession.HeadRotation), 0f));
-                calibrated = true;
-                SpaceVersion++;
-                Plugin.L.LogInfo($"View calibrated at head position {calibPosition}.");
-            }
 
             ScanCameras();
             var view = PickViewCamera();
@@ -157,11 +152,14 @@ namespace CloudpunkVR.VR
             {
                 ReadBase(view, out basePos, out baseRot);
                 ComputeAnchor(basePos, baseRot);
+                PrepareCockpit(view, basePos, baseRot);
             }
 
-            Vector3 rel = calibYawInverse * (VRSession.HeadPosition - calibPosition);
-            HeadWorldPosition = AnchorPosition + AnchorRotation * rel + Vector3.up * VRConfig.HeightOffset.Value;
-            HeadWorldRotation = AnchorRotation * calibYawInverse * VRSession.HeadRotation;
+            UpdateCalibration();
+            poseYawInverse = Mode == ViewMode.Cockpit ? cockpitYawCorrection * calibYawInverse : calibYawInverse;
+            TrackingToWorld(VRSession.HeadPosition, VRSession.HeadRotation, out var headPosition, out var headRotation);
+            HeadWorldPosition = headPosition;
+            HeadWorldRotation = headRotation;
 
             // view camera gets the head pose, other cameras the same delta in their own frame (the interior set's camera too)
             if (view != null)
@@ -169,10 +167,6 @@ namespace CloudpunkVR.VR
                 Quaternion invBaseRot = Quaternion.Inverse(baseRot);
                 Vector3 deltaPos = invBaseRot * (HeadWorldPosition - basePos);
                 Quaternion deltaRot = invBaseRot * HeadWorldRotation;
-                CockpitCamera = null;
-                HullAngle = HullShift = GamePairAngle = 0f;
-                hullFixValid = gameFixValid = CockpitAligned = false;
-                var cockpit = Global.Instance?.vehicleInterior?.cameraCockpit;
                 foreach (var cam in driven)
                 {
                     if (cam == null) continue;
@@ -182,14 +176,14 @@ namespace CloudpunkVR.VR
                         Write(cam, HeadWorldPosition, HeadWorldRotation);
                         continue;
                     }
-                    if (IsDescendantOf(cam.transform, view.transform)) continue; // children follow their parent
-                    ReadBase(cam, out var p, out var r);
-                    if (cam == cockpit && cam.enabled && cam.gameObject.activeInHierarchy)
+                    if (cam == CockpitCamera)
                     {
-                        CockpitCamera = cam;
-                        PlaceInSeat(cam, p, r, basePos, baseRot);
+                        WorldToCockpit(HeadWorldPosition, HeadWorldRotation, out var cockpitPosition, out var cockpitRotation);
+                        Write(cam, cockpitPosition, cockpitRotation);
                         continue;
                     }
+                    if (IsDescendantOf(cam.transform, view.transform)) continue; // children follow their parent
+                    ReadBase(cam, out var p, out var r);
                     Write(cam, p + r * deltaPos, r * deltaRot);
                 }
             }
@@ -221,6 +215,61 @@ namespace CloudpunkVR.VR
             lastAnchorRot = AnchorRotation;
             lastAnchorPos = AnchorPosition;
             lastMode = Mode;
+        }
+
+        private static void UpdateCalibration()
+        {
+            if (Mode == ViewMode.Cockpit)
+            {
+                if (VRSession.TrackingOriginChanged()) steamVrRecenterPending = true;
+            }
+            else if (lastMode == ViewMode.Cockpit)
+            {
+                steamVrRecenterPending = false;
+                VRSession.ClearTrackingOrigin();
+            }
+
+            if (steamVrRecenterPending && CockpitCamera != null && !FrameTiming.QueryDashboard())
+            {
+                steamVrRecenterPending = false;
+                Recenter();
+                Plugin.L.LogInfo("Cockpit recenter requested by a SteamVR tracking-origin change.");
+            }
+
+            if (calibrated) return;
+            calibPosition = VRSession.HeadPosition;
+            calibYawInverse = Quaternion.Inverse(Quaternion.Euler(0f, Yaw(VRSession.HeadRotation), 0f));
+            cockpitYawCorrection = Quaternion.identity;
+            var frame = recenterRequested && Mode == ViewMode.Cockpit && CockpitCamera != null ? SeatFrame() : null;
+            if (frame != null)
+            {
+                // Aim at the dashboard's forward axis using yaw only, so physical head tilt is preserved.
+                float heading = Yaw(Quaternion.Inverse(cockpitBaseRot) * frame.rotation);
+                cockpitYawCorrection = Quaternion.Euler(0f, heading, 0f);
+                Quaternion relativeHead = Quaternion.Inverse(frame.rotation) * cockpitBaseRot * cockpitYawCorrection * calibYawInverse * VRSession.HeadRotation;
+                Plugin.L.LogInfo($"View recentered in Cockpit: heading error {Mathf.Abs(Yaw(relativeHead)):0.0} deg, seat correction {heading:0.0} deg.");
+            }
+            else
+            {
+                Plugin.L.LogInfo($"View {(recenterRequested ? "recentered" : "calibrated")} at head position {calibPosition} ({Mode}).");
+            }
+
+            recenterRequested = false;
+            calibrated = true;
+            SpaceVersion++;
+        }
+
+        private static void PrepareCockpit(Camera view, Vector3 basePos, Quaternion baseRot)
+        {
+            CockpitCamera = null;
+            HullAngle = HullShift = GamePairAngle = 0f;
+            var cockpit = Global.Instance?.vehicleInterior?.cameraCockpit;
+            if (cockpit == null || cockpit == view || !cockpit.isActiveAndEnabled || !driven.Contains(cockpit) ||
+                IsDescendantOf(cockpit.transform, view.transform)) return;
+
+            CockpitCamera = cockpit;
+            ReadBase(cockpit, out var position, out var rotation);
+            PrepareSeat(position, rotation, basePos, baseRot);
         }
 
         /// <summary>No game camera draws the eyes (title "press any key"): the overlay clears them, or old frames smear.</summary>
@@ -331,7 +380,7 @@ namespace CloudpunkVR.VR
         /// Films the interior from a fixed seat. The game's interior camera leans into turns, which in VR swings the cockpit
         /// around a still head. Follows the game's mapping until the HOVA rests 0.2 s, then keeps that pose.
         /// </summary>
-        private static void PlaceInSeat(Camera cam, Vector3 camPos, Quaternion camRot, Vector3 basePos, Quaternion baseRot)
+        private static void PrepareSeat(Vector3 camPos, Quaternion camRot, Vector3 basePos, Quaternion baseRot)
         {
             Quaternion gameToCockpit = camRot * Quaternion.Inverse(baseRot);
             Vector3 seatPos = camPos + gameToCockpit * (AnchorPosition - basePos);
@@ -393,8 +442,6 @@ namespace CloudpunkVR.VR
             // game's interior camera vs the seat
             float pairShift = (cockpitBasePos - (camPos + gameToCockpit * (AnchorPosition - basePos))).magnitude;
             CockpitAligned = !holdingSeat || (HullAngle < 0.3f && GamePairAngle < 0.3f && HullShift < 0.005f && pairShift < 0.005f);
-            WorldToCockpit(HeadWorldPosition, HeadWorldRotation, out var p, out var r);
-            Write(cam, p, r);
         }
 
         private static bool HovaAtRest()

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HarmonyLib;
 using InControl;
 using UnityEngine;
 
@@ -18,7 +19,8 @@ namespace CloudpunkVR.Input
         private static Vector2 leftStick, rightStick;
         private static Vector2 forcedLeft, forcedRight;
         private static float forcedUntil;
-        private static bool hooked;
+        private static bool hooked, fallbackLogged;
+        private static ulong lastWrittenTick = ulong.MaxValue;
 
         public static readonly InputControlType[] Buttons =
         {
@@ -52,6 +54,7 @@ namespace CloudpunkVR.Input
                 foreach (var b in Buttons) d.AddControl(b, b.ToString());
                 InputManager.AttachDevice(d);
                 Device = d;
+                lastWrittenTick = ulong.MaxValue;
 
                 if (!hooked)
                 {
@@ -90,6 +93,21 @@ namespace CloudpunkVR.Input
             forcedUntil = Mathf.Max(forcedUntil, Time.unscaledTime + seconds);
         }
 
+        public static void BeforeCommit(float deltaTime)
+        {
+            if (!SteamVRInput.IsFrameController || Device == null) return;
+            ulong tick = InputManager.CurrentTick;
+            if (lastWrittenTick == tick || !Attached || !VR.VRSession.Active) return;
+
+            // InControl may reset its update callbacks while the virtual device remains attached.
+            OnUpdateDevices(tick, deltaTime);
+            if (lastWrittenTick == tick && !fallbackLogged)
+            {
+                fallbackLogged = true;
+                Plugin.L.LogInfo("Steam Frame: restored virtual gamepad updates before InControl commits input.");
+            }
+        }
+
         private static void OnUpdateDevices(ulong tick, float dt)
         {
             var d = Device;
@@ -110,6 +128,7 @@ namespace CloudpunkVR.Input
                     if (forcing && forced.TryGetValue(b, out float f)) v = Mathf.Max(v, f);
                     d.UpdateWithValue(b, v, tick, dt);
                 }
+                lastWrittenTick = tick;
             }
             catch (Exception e)
             {
@@ -117,5 +136,11 @@ namespace CloudpunkVR.Input
                 Device = null;
             }
         }
+    }
+
+    [HarmonyPatch(typeof(InputManager), nameof(InputManager.CommitDevices))]
+    internal static class VirtualGamepadCommitPatch
+    {
+        private static void Prefix(float deltaTime) => VirtualGamepad.BeforeCommit(deltaTime);
     }
 }

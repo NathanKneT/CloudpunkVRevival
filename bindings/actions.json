@@ -73,6 +73,16 @@
       "requirement": "suggested"
     },
     {
+      "name": "/actions/main/in/grableft",
+      "type": "boolean",
+      "requirement": "optional"
+    },
+    {
+      "name": "/actions/main/in/grabright",
+      "type": "boolean",
+      "requirement": "optional"
+    },
+    {
       "name": "/actions/main/in/menu",
       "type": "boolean",
       "requirement": "suggested"
@@ -216,6 +226,8 @@
       "/actions/main/in/brake": "Brake and reverse (HOVA), sneak (on foot)",
       "/actions/main/in/strafeleft": "Strafe left (HOVA)",
       "/actions/main/in/straferight": "Strafe right (HOVA)",
+      "/actions/main/in/grableft": "Grab with left hand",
+      "/actions/main/in/grabright": "Grab with right hand",
       "/actions/main/in/menu": "Pause menu",
       "/actions/main/in/map": "Map",
       "/actions/main/in/switchview": "Cockpit or outside view",
@@ -255,6 +267,8 @@
       "/actions/main/in/brake": "Freiner et reculer (HOVA), discrétion (à pied)",
       "/actions/main/in/strafeleft": "Glisser à gauche (HOVA)",
       "/actions/main/in/straferight": "Glisser à droite (HOVA)",
+      "/actions/main/in/grableft": "Saisir de la main gauche",
+      "/actions/main/in/grabright": "Saisir de la main droite",
       "/actions/main/in/menu": "Menu pause",
       "/actions/main/in/map": "Carte",
       "/actions/main/in/switchview": "Vue cockpit ou extérieure",

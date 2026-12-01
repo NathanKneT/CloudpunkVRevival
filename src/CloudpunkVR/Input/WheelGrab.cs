@@ -111,8 +111,8 @@ namespace CloudpunkVR.Input
         private static void Tick()
         {
             float dt = Mathf.Clamp(Time.unscaledDeltaTime, 1e-4f, 0.1f);
-            if (!(simLeft.On ? simLeft.Down : SteamVRInput.StrafeLeft.Down)) GrabArbiter.Let(GrabArbiter.Wheel, true);
-            if (!(simRight.On ? simRight.Down : SteamVRInput.StrafeRight.Down)) GrabArbiter.Let(GrabArbiter.Wheel, false);
+            if (!(simLeft.On ? simLeft.Down : SteamVRInput.GrabLeft.Down)) GrabArbiter.Let(GrabArbiter.Wheel, true);
+            if (!(simRight.On ? simRight.Down : SteamVRInput.GrabRight.Down)) GrabArbiter.Let(GrabArbiter.Wheel, false);
             var g = Global.Instance;
             var vi = g != null ? g.vehicleInterior : null;
             var wheel = vi != null ? vi.steeringWheel : null;

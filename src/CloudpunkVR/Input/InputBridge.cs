@@ -15,7 +15,7 @@ namespace CloudpunkVR.Input
         private static bool cockpitHandled;
         private static int cockpitAttempts;
         private static float transitionSince = -1f;
-        private static bool tutorialSquare;
+        private static bool tutorialSquare, frameMenuConfirmHeld;
 
         /// <summary>A district load left the HOVA outside: ask for the cockpit again.</summary>
         public static void AskForCockpitAgain()
@@ -56,7 +56,6 @@ namespace CloudpunkVR.Input
             if (SteamVRInput.Recenter.Pressed)
             {
                 CameraDriver.Recenter();
-                VRUI.PlaceAgain();
                 Haptics.Pulse(false, 0.03f, 0.4f, 150f);
             }
 
@@ -92,8 +91,12 @@ namespace CloudpunkVR.Input
             }
             VirtualGamepad.SetSticks(move, right);
 
+            var confirm = SteamVRInput.Interact;
+            if (!confirm.Down) frameMenuConfirmHeld = false;
+            if (SteamVRInput.IsFrameController && LaserPointer.SubmitFrameTitleMenu(confirm.Pressed)) frameMenuConfirmHeld = true;
+
             // Buttons, same layout as a DualSense.
-            VirtualGamepad.Set(InputControlType.Action1, SteamVRInput.Interact.Down ? 1f : 0f);
+            VirtualGamepad.Set(InputControlType.Action1, confirm.Down && !frameMenuConfirmHeld ? 1f : 0f);
             VirtualGamepad.Set(InputControlType.Action2, SteamVRInput.Back.Down ? 1f : 0f);
             // the game's free camera (CameraUnlock) swings the whole view: menus only (an on-foot trade offer isn't a
             // menu), plus the camera tutorial's press (FootView). With FirstPersonOnFoot off, Square on foot is the game's.

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CloudpunkVR.Input
 {
     /// <summary>
-    /// A controller as a closed hand for cockpit grabs (wheel, lever): strafe button, grip pose in tracking space,
+    /// A controller as a closed hand for cockpit grabs (wheel, lever): grab button, grip pose in tracking space,
     /// and whether its tracking can be trusted this frame.
     /// </summary>
     internal class TrackedHand
@@ -32,10 +32,10 @@ namespace CloudpunkVR.Input
         private bool haveLast;
         private float stillFor, cleanFor;
 
-        /// <summary>Strafe button, and the closed hand around a bar of this radius (skeleton, else the tip pose).</summary>
+        /// <summary>Grab button, and the closed hand around a bar of this radius (skeleton, else the tip pose).</summary>
         public void ReadController(float barRadius)
         {
-            var grab = Left ? SteamVRInput.StrafeLeft : SteamVRInput.StrafeRight;
+            var grab = Left ? SteamVRInput.GrabLeft : SteamVRInput.GrabRight;
             Down = grab.Down;
             Pressed = grab.Pressed;
             Valid = false;

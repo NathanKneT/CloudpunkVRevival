@@ -3,7 +3,7 @@ using System.Globalization;
 namespace CloudpunkVR.Input
 {
     /// <summary>
-    /// One strafe-button press grabs one cockpit thing (wheel, lever, charm, cup): the nearest in reach of that hand.
+    /// One grab-button press grabs one cockpit thing (wheel, lever, charm, cup): the nearest in reach of that hand.
     /// The press stays with it until release, and the game gets no strafe from it.
     /// </summary>
     internal static class GrabArbiter

@@ -71,6 +71,9 @@ namespace CloudpunkVR.UI
                 case "windshield":
                     if (a.Length > 2) VRConfig.HudOnWindshield.Value = a[2] != "off";
                     return "HudOnWindshield " + (VRConfig.HudOnWindshield.Value ? "on" : "off") + " for the run";
+                case "dashboard":
+                    if (a.Length > 2) VRConfig.CockpitDialogueOnDashboard.Value = a[2] != "off";
+                    return "CockpitDialogueOnDashboard " + (VRConfig.CockpitDialogueOnDashboard.Value ? "on" : "off") + " for the run";
                 case "hud":
                     return Hud(a.Length < 3 || a[2] != "off");
                 default:

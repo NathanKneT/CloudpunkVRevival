@@ -12,7 +12,7 @@ namespace CloudpunkVR.Input
     /// </summary>
     internal static class WindowFocus
     {
-        private static bool backgroundSet, restricted;
+        private static bool backgroundSet, restricted, frameDeviceLogged;
         private static IntPtr restrictedSet;
         private static InputDevice deviceBefore;
         private static int focusLogs, menuLogs;
@@ -25,22 +25,49 @@ namespace CloudpunkVR.Input
             var pa = Actions();
             if (pa == null) return;
             if (restricted && pa.Pointer != restrictedSet) restricted = false; // a new set of actions: not restricted yet
-            bool want = !Application.isFocused;
-            if (want == restricted) return;
+            bool frame = SteamVRInput.IsFrameController;
+            bool want = frame || !Application.isFocused;
             try
             {
-                if (want) { deviceBefore = pa.Device; pa.Device = VirtualGamepad.Device; restrictedSet = pa.Pointer; }
-                else pa.Device = deviceBefore;
-                restricted = want;
-                if (focusLogs++ < 6)
-                    Plugin.L.LogInfo(want ? "Window focus: the game's window lost the focus; only the VR controllers drive the game until it is back."
-                                          : "Window focus: the game's window has the focus again; the game reads every controller as before.");
+                if (want)
+                {
+                    if (restricted && (!frame || pa.Device?.Pointer == VirtualGamepad.Device.Pointer)) return;
+                    if (!restricted) deviceBefore = pa.Device;
+                    pa.Device = VirtualGamepad.Device;
+                    restrictedSet = pa.Pointer;
+                    restricted = true;
+                    if (frame && !frameDeviceLogged)
+                    {
+                        frameDeviceLogged = true;
+                        Plugin.L.LogInfo("Steam Frame: Cloudpunk's controller actions use the VR virtual gamepad.");
+                    }
+                    else if (!frame && focusLogs++ < 6)
+                        Plugin.L.LogInfo("Window focus: the game's window lost the focus; only the VR controllers drive the game until it is back.");
+                }
+                else if (restricted)
+                {
+                    RestoreDevice(pa);
+                    if (focusLogs++ < 6)
+                        Plugin.L.LogInfo("Window focus: the game's window has the focus again; the game reads every controller as before.");
+                }
             }
             catch (Exception e)
             {
-                restricted = want;
                 if (!warned) { warned = true; Plugin.L.LogWarning("Window focus: the game's input could not be kept to the VR controllers: " + e.Message); }
             }
+        }
+
+        public static void SessionStopped()
+        {
+            if (restricted) RestoreDevice(Actions());
+        }
+
+        private static void RestoreDevice(PlayerActions actions)
+        {
+            if (actions != null && actions.Pointer == restrictedSet && actions.Device?.Pointer == VirtualGamepad.Device?.Pointer)
+                actions.Device = deviceBefore;
+            restricted = false;
+            deviceBefore = null;
         }
 
         private static PlayerActions Actions()

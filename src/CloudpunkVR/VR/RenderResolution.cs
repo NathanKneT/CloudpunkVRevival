@@ -31,7 +31,7 @@ namespace CloudpunkVR.VR
         private static bool locked;
 
         private static float settleAt = -1f;
-        private static string settleFrom, settleWhy;
+        private static string settleFrom, settleWhy, settleFactors;
 
         private static bool watching;
         private static FrameTiming.Snapshot watchStart;
@@ -48,7 +48,7 @@ namespace CloudpunkVR.VR
             }
         }
 
-        private static float UserScale => Mathf.Clamp(VRConfig.RenderScale.Value, 0.5f, 1f);
+        private static float UserScale => Mathf.Clamp(VRConfig.RenderScale.Value, VRConfig.RenderScaleMin, VRConfig.RenderScaleMax);
         private static bool Auto => VRConfig.AutoRenderScale.Value;
 
         /// <summary>Share of SteamVR's size that MaxEyeResolution allows (times Supersample).</summary>
@@ -64,7 +64,7 @@ namespace CloudpunkVR.VR
         }
 
         private static float AutoScale => Auto ? ScaleController.Levels[auto.Level] : 1f;
-        private static float Target => Mathf.Clamp(CapScale * UserScale * AutoScale, 0.2f, Mathf.Max(1f, Supersample));
+        private static float Target => Mathf.Max(0.2f, CapScale * UserScale * AutoScale);
 
         /// <summary>Every frame, from the VR update.</summary>
         public static void Update()
@@ -93,9 +93,8 @@ namespace CloudpunkVR.VR
             float target = Target;
             if (applied < 0f)
             {
-                if (UserScale < 0.999f)
-                    Plugin.L.LogInfo($"RenderScale {UserScale:0.00} applies on top of MaxEyeResolution: each eye is drawn at {UserScale * 100f:0}% of that size per side. " +
-                                     "It had no effect in earlier builds; set it back to 1 for full sharpness.");
+                if (Mathf.Abs(UserScale - 1f) > 0.001f)
+                    Plugin.L.LogInfo($"RenderScale {UserScale:0.00} uses {UserScale * 100f:0}% per side of the base eye resolution before the automatic scale.");
                 Apply(target, "at start");
                 return;
             }
@@ -194,6 +193,7 @@ namespace CloudpunkVR.VR
             Changes++;
             settleFrom = before;
             settleWhy = why;
+            settleFactors = $"MaxEyeResolution {CapScale:0.00} x RenderScale {UserScale:0.00} x auto {AutoScale:0.00} of SteamVR's {recW}x{recH}.";
             settleAt = Time.unscaledTime + 1.5f;
             StartWatch();
         }
@@ -204,8 +204,7 @@ namespace CloudpunkVR.VR
             settleAt = -1f;
             if (EyeSize() == settleFrom)
                 Plugin.L.LogWarning($"Render resolution: Unity kept the eye images at {settleFrom} after scale {applied:0.00} ({settleWhy}).");
-            Plugin.L.LogInfo($"Render resolution: eye {EyeSize()} (was {settleFrom}), {settleWhy}; scale {applied:0.00} = " +
-                             $"MaxEyeResolution {CapScale:0.00} x RenderScale {UserScale:0.00} x auto {AutoScale:0.00} of SteamVR's {recW}x{recH}.");
+            Plugin.L.LogInfo($"Render resolution: eye {EyeSize()} (was {settleFrom}), {settleWhy}; scale {applied:0.00} = {settleFactors}");
         }
 
         /// <summary>A load frame (0.5 s or more) or a district passage.</summary>

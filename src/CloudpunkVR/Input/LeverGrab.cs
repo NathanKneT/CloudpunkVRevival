@@ -134,8 +134,8 @@ namespace CloudpunkVR.Input
         private static bool ReadFrame()
         {
             float dt = frameDt = Mathf.Clamp(Time.unscaledDeltaTime, 1e-4f, 0.1f);
-            if (!(simLeft.On ? simLeft.Down : SteamVRInput.StrafeLeft.Down)) GrabArbiter.Let(GrabArbiter.Lever, true);
-            if (!(simRight.On ? simRight.Down : SteamVRInput.StrafeRight.Down)) GrabArbiter.Let(GrabArbiter.Lever, false);
+            if (!(simLeft.On ? simLeft.Down : SteamVRInput.GrabLeft.Down)) GrabArbiter.Let(GrabArbiter.Lever, true);
+            if (!(simRight.On ? simRight.Down : SteamVRInput.GrabRight.Down)) GrabArbiter.Let(GrabArbiter.Lever, false);
             var lever = Lever(out var vi);
             if (lever == null)
             {

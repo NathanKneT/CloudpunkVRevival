@@ -11,7 +11,7 @@ using N = System.Numerics;
 namespace CloudpunkVR.UI
 {
     /// <summary>
-    /// Rania's coffee on the console: sloshes with the HOVA, grab with strafe, sip at the mouth, throw it around.
+    /// Rania's coffee on the console: sloshes with the HOVA, sip at the mouth, throw it around.
     /// Lives in the cockpit set on the interior camera's layer, so HovaBody and the hull fix never touch it.
     /// </summary>
     internal static class CockpitCoffee
@@ -466,8 +466,8 @@ namespace CloudpunkVR.UI
             bool live = !failed && shown;
             if (!live && holder != null) Release();
             bool simLeft = sim.On && sim.Left, simRight = sim.On && !sim.Left;
-            Grip(left, simLeft ? sim.Down : SteamVRInput.StrafeLeft.Down, simLeft ? TakeSimPress() : SteamVRInput.StrafeLeft.Pressed, InputControlType.LeftBumper, live);
-            Grip(right, simRight ? sim.Down : SteamVRInput.StrafeRight.Down, simRight ? TakeSimPress() : SteamVRInput.StrafeRight.Pressed, InputControlType.RightBumper, live);
+            Grip(left, simLeft ? sim.Down : SteamVRInput.GrabLeft.Down, simLeft ? TakeSimPress() : SteamVRInput.GrabLeft.Pressed, InputControlType.LeftBumper, live);
+            Grip(right, simRight ? sim.Down : SteamVRInput.GrabRight.Down, simRight ? TakeSimPress() : SteamVRInput.GrabRight.Pressed, InputControlType.RightBumper, live);
         }
 
         private static void Grip(HandState h, bool down, bool pressed, InputControlType bumper, bool live)
