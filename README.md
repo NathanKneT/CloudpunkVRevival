@@ -59,7 +59,9 @@ PS VR2 Sense:
 
 In menus, point and pull a trigger. With the PSVR2 Toolkit you can also just look at a button and press Cross. On foot, crouch for real to sneak, and reach out with L1 / R1 to take things or talk.
 
-Other controllers: A/B/X/Y for Cross/Circle/Square/Triangle (X/Y are the left A/B on Index), grips for L1/R1, Menu for Options, stick clicks for L3/R3. On Steam Frame, use the bumpers to strafe, squeeze either grip to grab with that hand, and press View for the map. On Index, the pause menu and map are the right and left trackpad presses. The in-game prompts show your controller's buttons, and everything can be rebound in SteamVR's controller bindings.
+Lifts between districts and loading screens go black on purpose: the game's camera swings around hard there. The picture comes back once the HOVA is steady.
+
+Other controllers: A/B/X/Y for Cross/Circle/Square/Triangle (X/Y are the left A/B on Index), grips for L1/R1, Menu for Options, stick clicks for L3/R3. On Steam Frame, use the bumpers to strafe, squeeze either grip to grab with that hand, and press View for the map. On Quest and Rift, tap the left menu button for the pause menu and hold it for the map. On Index, the pause menu and map are the right and left trackpad presses. The in-game prompts show your controller's buttons, and everything can be rebound in SteamVR's controller bindings.
 
 ## Settings
 

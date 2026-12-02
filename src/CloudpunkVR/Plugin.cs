@@ -11,7 +11,7 @@ namespace CloudpunkVR
     {
         public const string Guid = "com.cloudpunkvr.plugin";
         public const string Name = "Cloudpunk VR";
-        public const string Version = "0.3.0";
+        public const string Version = "0.3.1";
 
         internal static ManualLogSource L;
         internal static Plugin Instance;
