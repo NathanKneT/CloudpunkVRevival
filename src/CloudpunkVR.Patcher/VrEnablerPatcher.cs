@@ -15,7 +15,7 @@ namespace CloudpunkVR.Patcher
     /// Preloader: picks VR or flat before Unity reads its VR settings. VR enables Unity's OpenVR support and deploys
     /// openvr_api.dll, flat restores the originals. Passes the choice to the plugin via CLOUDPUNKVR_START.
     /// </summary>
-    [PatcherPluginInfo("com.cloudpunkvr.patcher", "Cloudpunk VR enabler", "0.3.1")]
+    [PatcherPluginInfo("com.cloudpunkvr.patcher", "Cloudpunk VR enabler", "0.3.2")]
     public class VrEnablerPatcher : BasePatcher
     {
         public const string BackupSuffix = ".cloudpunkvr-original";

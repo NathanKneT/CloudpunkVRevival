@@ -222,7 +222,7 @@ namespace CloudpunkVR.UI
                     Write = v => { VRConfig.Haptics.Value = v > 0.001f; if (v > 0.001f) VRConfig.HapticsStrength.Value = v; },
                     Custom = v => $"{v * 100f:0}%", Entries = new ConfigEntryBase[] { VRConfig.Haptics, VRConfig.HapticsStrength },
                 },
-                Switch("engine-rumble", "OTHER", "ENGINE RUMBLE", "Continuous controller vibration while the HOVA engine runs.", VRConfig.EngineRumble),
+                Switch("engine-rumble", "OTHER", "ENGINE RUMBLE", "The HOVA engine in your hands. A soft hum on PS VR2, only pulling away and boosts on other controllers.", VRConfig.EngineRumble),
                 Switch("fxaa", "OTHER", "FXAA", "On follows the game's quality setting. Off sharpens the image but can make edges shimmer.", VRConfig.DisableFxaa, inverted: true),
                 new Setting
                 {

@@ -10,7 +10,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <Version>0.3.1</Version>
+    <Version>0.3.2</Version>
     <Authors>NathanKneT</Authors>
     <Copyright>Copyright (c) 2026 NathanKneT</Copyright>
     <Deterministic>true</Deterministic>

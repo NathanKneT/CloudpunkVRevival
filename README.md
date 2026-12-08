@@ -79,7 +79,7 @@ In VR, open the pause menu and pick **VREVIVAL**, right under OPTIONS. Changes a
 | Crouch to sneak | Crouch for real to sneak |
 | HUD distance / size | How far the HUD floats and how big its pieces are |
 | Vibration | Off, light, normal, strong |
-| Engine rumble | Continuous HOVA vibration in both hands |
+| Engine rumble | The HOVA engine in your hands: a soft hum on PS VR2, only pulling away and boosts on other controllers |
 | FXAA | Follow the game’s quality preset or switch FXAA off in VR |
 | Render scale | 50–125% per side of the base eye image. Above 100% increases GPU load |
 | Rain | World: drops fall around you. Overlay: the game's streaks. Off |

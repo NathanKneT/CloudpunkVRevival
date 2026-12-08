@@ -250,7 +250,7 @@ namespace CloudpunkVR
             HapticsStrength = cfg.Bind("Feedback", "HapticsStrength", 1f, new ConfigDescription(
                 "Scales every vibration from the mod (0 to 2).", new AcceptableValueRange<float>(0f, 2f)));
             EngineRumble = cfg.Bind("Feedback", "EngineRumble", true,
-                "Continuous engine vibration in both hands, including while the HOVA idles.");
+                "The HOVA engine in both hands. PS VR2 Sense: a soft hum, idling included. Other controllers, whose motors buzz at any strength: only when pulling away hard or boosting.");
             AdaptiveTriggers = cfg.Bind("Feedback", "AdaptiveTriggers", true,
                 "PS VR2 Sense with the PSVR2 Toolkit: a throttle spring on R2 and a firmer brake on L2 in the HOVA, a buzzing throttle during a boost, a stiff one without fuel. Menus free both triggers.");
 

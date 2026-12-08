@@ -91,6 +91,13 @@ namespace CloudpunkVR.Input
             float boost = car.speedBoostTimer > 0f ? 0.06f : 0f;
             float amp = 0.025f + 0.07f * throttle + 0.05f * speed + boost;
             if (throttle < 0.05f && speed < 0.05f) amp = 0.02f; // idling: barely there
+            if (SteamVRInput.ControllerType != "playstation_vr2_sense")
+            {
+                // other controllers' motors buzz at any strength: no idle or cruise hum, only pulling away hard or a boost
+                float pull = throttle * (1f - speed);
+                if (boost <= 0f && pull < 0.5f) return;
+                amp = 0.6f * (0.03f + 0.07f * pull + boost);
+            }
             Both(0.06f, amp, 55f + 45f * speed);
         }
     }
