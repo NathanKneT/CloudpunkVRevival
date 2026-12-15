@@ -226,6 +226,14 @@ namespace CloudpunkVR.UI
                 Switch("fxaa", "OTHER", "FXAA", "On follows the game's quality setting. Off sharpens the image but can make edges shimmer.", VRConfig.DisableFxaa, inverted: true),
                 new Setting
                 {
+                    Key = "performance", Group = "OTHER", Name = "PERFORMANCE",
+                    Note = "Image size, traffic and mirrors in one go. Low if the game stutters, high on a strong PC. Traffic changes at the next load.",
+                    Steps = new[] { 0f, 1f, 2f }, Labels = new[] { "LOW", "MEDIUM", "HIGH" },
+                    Read = ReadPreset, Write = WritePreset, Custom = v => "CUSTOM",
+                    Entries = new ConfigEntryBase[] { VRConfig.MaxEyeResolution, VRConfig.TrafficDensity, VRConfig.Mirrors },
+                },
+                new Setting
+                {
                     Key = "render-scale", Group = "OTHER", Name = "RENDER SCALE",
                     Note = "Size per side of the VR image. Above 100% adds supersampling. Auto resolution may lower it in play.",
                     Steps = new[] { VRConfig.RenderScaleMin, 0.6f, 0.7f, 0.8f, 0.9f, 1f, 1.05f, 1.10f, 1.15f, 1.20f, VRConfig.RenderScaleMax },
@@ -257,6 +265,32 @@ namespace CloudpunkVR.UI
         }
 
         private const float Smooth = 1000f, Off = 2000f; // TURNING's keys past the snap angles
+
+        // PERFORMANCE: LOW, MEDIUM (the defaults), HIGH. Other values in the file show as CUSTOM and stay.
+        private static readonly (int eye, float traffic, MirrorQuality mirrors)[] Presets =
+        {
+            (1700, 0.5f, MirrorQuality.Game),
+            (2200, 1f, MirrorQuality.Game),
+            (2600, 1f, MirrorQuality.Low),
+        };
+
+        private static float ReadPreset()
+        {
+            for (int i = 0; i < Presets.Length; i++)
+                if (VRConfig.MaxEyeResolution.Value == Presets[i].eye && Mathf.Abs(VRConfig.TrafficDensity.Value - Presets[i].traffic) < 0.01f &&
+                    VRConfig.Mirrors.Value == Presets[i].mirrors)
+                    return i;
+            return -1f;
+        }
+
+        private static void WritePreset(float v)
+        {
+            int i = Mathf.RoundToInt(v);
+            if (i < 0 || i >= Presets.Length) return; // CUSTOM keeps the file's values
+            VRConfig.MaxEyeResolution.Value = Presets[i].eye;
+            VRConfig.TrafficDensity.Value = Presets[i].traffic;
+            VRConfig.Mirrors.Value = Presets[i].mirrors;
+        }
 
         private static Setting Switch(string key, string group, string name, string note, ConfigEntry<bool> e, bool atStart = false, bool inverted = false) => new Setting
         {

@@ -81,6 +81,7 @@ In VR, open the pause menu and pick **VREVIVAL**, right under OPTIONS. Changes a
 | Vibration | Off, light, normal, strong |
 | Engine rumble | The HOVA engine in your hands: a soft hum on PS VR2, only pulling away and boosts on other controllers |
 | FXAA | Follow the game’s quality preset or switch FXAA off in VR |
+| Performance | Low, medium or high: image size, traffic and mirrors in one go. Medium is the default |
 | Render scale | 50–125% per side of the base eye image. Above 100% increases GPU load |
 | Rain | World: drops fall around you. Overlay: the game's streaks. Off |
 | Menu sign | VREVIVAL under the main menu's neon sign |
