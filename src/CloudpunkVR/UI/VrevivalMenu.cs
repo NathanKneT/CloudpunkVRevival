@@ -52,7 +52,7 @@ namespace CloudpunkVR.UI
         private static CanvasGroup windowGroup;
         private static IntPtr groupPtr, firstPtr; // what we hand the game, compared by pointer (alive or not)
         private static TextMeshProUGUI note;
-        private static RectTransform noteBox, listRt, firstLine;
+        private static RectTransform noteBox, listRt, firstLine, creditBox;
         private static IntPtr builtFor, failedFor;
         private static float nextTry;
         private static string built = "not built yet (it is made the first time the game's menu shows)";
@@ -526,6 +526,16 @@ namespace CloudpunkVR.UI
             noteBox.pivot = new Vector2(0f, 1f);
             noteBox.anchoredPosition = new Vector2(x, top) - area.center;
             noteBox.sizeDelta = new Vector2(width, rowH * 4f);
+            if (creditBox != null)
+            {
+                // low in the note's column, two rows above the list's end (the button prompts sit level with it)
+                var last = settings[settings.Length - 1].Row.GetComponent<RectTransform>();
+                float bottom = root.InverseTransformPoint(last.TransformPoint(new Vector3(last.rect.xMin, last.rect.yMin))).y;
+                creditBox.anchorMin = creditBox.anchorMax = new Vector2(0.5f, 0.5f);
+                creditBox.pivot = new Vector2(0f, 0f);
+                creditBox.anchoredPosition = new Vector2(x, bottom + rowH * 2f) - area.center;
+                creditBox.sizeDelta = new Vector2(width, rowH * 3f);
+            }
         }
 
         private static void FitSettingsList(RectTransform root)
@@ -588,7 +598,7 @@ namespace CloudpunkVR.UI
             windowGroup = null;
             groupPtr = firstPtr = IntPtr.Zero;
             note = null;
-            noteBox = listRt = firstLine = null;
+            noteBox = listRt = firstLine = creditBox = null;
             for (int i = 0; settings != null && i < settings.Length; i++) { settings[i].Row = null; settings[i].RowGo = IntPtr.Zero; settings[i].Given = ""; }
             undo.Clear();
             builtFor = IntPtr.Zero;
@@ -864,6 +874,25 @@ namespace CloudpunkVR.UI
                 nt.anchorMin = Vector2.zero;
                 nt.anchorMax = Vector2.one;
                 nt.offsetMin = nt.offsetMax = Vector2.zero;
+            }
+            // who made it and where to report problems, dim under the note
+            creditBox = Line(model, list, "VRevival credit", out var credit);
+            creditBox.SetParent(window.transform, false);
+            var creditOut = creditBox.GetComponent<LayoutElement>();
+            if (creditOut == null) creditOut = creditBox.gameObject.AddComponent<LayoutElement>();
+            creditOut.ignoreLayout = true;
+            if (credit != null)
+            {
+                credit.text = $"Cloudpunk VRevival {Plugin.Version} by NathanKneT\nA bug or an idea? Open an issue at github.com/NathanKneT/CloudpunkVRevival";
+                credit.color = new Color(1f, 1f, 1f, 0.45f);
+                credit.fontSize *= 0.75f;
+                credit.enableWordWrapping = true;
+                credit.overflowMode = TextOverflowModes.Overflow;
+                credit.alignment = TextAlignmentOptions.BottomLeft;
+                var ct = credit.rectTransform;
+                ct.anchorMin = Vector2.zero;
+                ct.anchorMax = Vector2.one;
+                ct.offsetMin = ct.offsetMax = Vector2.zero;
             }
             listRt = list.GetComponent<RectTransform>();
             UnityEngine.Object.DestroyImmediate(model.gameObject);
