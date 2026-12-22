@@ -51,18 +51,30 @@
           "path": "/user/hand/left/input/x",
           "mode": "button",
           "inputs": {
-            "click": {
+            "single": {
               "output": "/actions/main/in/freelook"
+            },
+            "long": {
+              "output": "/actions/main/in/menu"
             }
+          },
+          "parameters": {
+            "long_press_delay": "0.6"
           }
         },
         {
           "path": "/user/hand/left/input/y",
           "mode": "button",
           "inputs": {
-            "click": {
+            "single": {
               "output": "/actions/main/in/inventory"
+            },
+            "long": {
+              "output": "/actions/main/in/map"
             }
+          },
+          "parameters": {
+            "long_press_delay": "0.6"
           }
         },
         {

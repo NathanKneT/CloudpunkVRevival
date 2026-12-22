@@ -182,13 +182,15 @@ KNUCKLES = binding("knuckles", "Cloudpunk VRevival - Valve Index", [
 # Quest 2 / 3 / 3S (Link, Air Link, Virtual Desktop) and Rift. The left menu button is /input/system on the left
 # hand (the right one is reserved by the system). Touch has no spare button for the map: a long press on the
 # menu button opens it, a short press opens the pause menu.
+# SteamVR or Virtual Desktop can keep that button for themselves (issue #2), so a long press of X also opens the pause
+# menu and a long press of Y the map. X and Y then send Square and Triangle on release (single) instead of on press.
 TOUCH_SOURCES = [
     src(f"{L}/input/joystick", "joystick", {"position": "move", "click": "switchview"}),
     src(f"{R}/input/joystick", "joystick", {"position": "look", "click": "recenter"}),
     src(f"{R}/input/a", "button", {"click": "interact"}),
     src(f"{R}/input/b", "button", {"click": "back"}),
-    src(f"{L}/input/x", "button", {"click": "freelook"}),
-    src(f"{L}/input/y", "button", {"click": "inventory"}),
+    src(f"{L}/input/x", "button", {"single": "freelook", "long": "menu"}, {"long_press_delay": "0.6"}),
+    src(f"{L}/input/y", "button", {"single": "inventory", "long": "map"}, {"long_press_delay": "0.6"}),
     src(f"{R}/input/trigger", "trigger", {"pull": "accelerate", "click": "clickright"}),
     src(f"{L}/input/trigger", "trigger", {"pull": "brake", "click": "clickleft"}),
     src(f"{L}/input/grip", "trigger", {"click": "strafeleft"}),

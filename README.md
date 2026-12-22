@@ -61,7 +61,7 @@ In menus, point and pull a trigger. With the PSVR2 Toolkit you can also just loo
 
 Lifts between districts and loading screens go black on purpose: the game's camera swings around hard there. The picture comes back once the HOVA is steady.
 
-Other controllers: A/B/X/Y for Cross/Circle/Square/Triangle (X/Y are the left A/B on Index), grips for L1/R1, Menu for Options, stick clicks for L3/R3. On Steam Frame, use the bumpers to strafe, squeeze either grip to grab with that hand, and press View for the map. On Quest and Rift, tap the left menu button for the pause menu and hold it for the map. On Index, the pause menu and map are the right and left trackpad presses. The in-game prompts show your controller's buttons, and everything can be rebound in SteamVR's controller bindings.
+Other controllers: A/B/X/Y for Cross/Circle/Square/Triangle (X/Y are the left A/B on Index), grips for L1/R1, Menu for Options, stick clicks for L3/R3. On Steam Frame, use the bumpers to strafe, squeeze either grip to grab with that hand, and press View for the map. On Quest, Rift and Pico, tap the left menu button for the pause menu and hold it for the map. If SteamVR or Virtual Desktop keeps that button, hold X for the pause menu and Y for the map. On Index, the pause menu and map are the right and left trackpad presses. The in-game prompts show your controller's buttons, and everything can be rebound in SteamVR's controller bindings.
 
 ## Settings
 
