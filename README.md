@@ -22,7 +22,7 @@ Early version: expect rough edges, please report issues.
 
 ![hands](media/hands.gif)
 
-Tested on PS VR2. Other headsets have bindings but haven't been tested yet, so please report what works and what doesn't.
+I play on PS VR2, and players have run it on Quest 3 and the Steam Frame. Index and Pico have layouts but no reports yet, so if you try one, [tell me how it goes](https://github.com/NathanKneT/CloudpunkVRevival/issues).
 
 ## Install
 
@@ -103,7 +103,6 @@ F2 and F8 only count with the game or OBS in front.
 ## Known issues
 
 - The sharp mirrors (Mirror quality Low or High, and the rear-view mirror) are opt-in and still being tuned: in flight they don't show the city behind you yet. By default the dashboard screens show the game's own mirror.
-- Only PS VR2 has been tested so far.
 - Arcade machines and races haven't had a VR pass yet.
 - It's heavy: each eye is drawn on its own. If it stutters, lower `MaxEyeResolution` (try 1800) or set the headset to 90 Hz. The log has a `Performance:` line every 30 s.
 - Made for Steam build 8245592. Cloudpunk: City of Ghosts isn't supported.
