@@ -226,7 +226,8 @@ namespace CloudpunkVR.UI
             bool cockpit = CameraDriver.Mode == ViewMode.Cockpit;
             Set(Kind.Map, mapShown && !cockpit ? Wrist.MapRect : default, !wrist, PictureAngle);
             Set(Kind.Radar, default, CockpitRadar.Wanted(), 0f);
-            Set(Kind.Jobs, jobsShown ? Wrist.JobsRect : default, !wrist && !windshield, TextAngle);
+            // not over an arcade game's picture: it covered the wave number
+            Set(Kind.Jobs, jobsShown ? Wrist.JobsRect : default, !wrist && !windshield && !ArcadeView.GameOn, TextAngle);
             Set(Kind.Unlock, UiPicture.Margin(unlock, 6f), true, TextAngle);
 
             // holes in the rest where the pieces are, so nothing draws twice
