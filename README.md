@@ -104,7 +104,7 @@ F2 and F8 only count with the game or OBS in front.
 ## Known issues
 
 - The sharp mirrors (Mirror quality Low or High, and the rear-view mirror) are opt-in and still being tuned: in flight they don't show the city behind you yet. By default the dashboard screens show the game's own mirror.
-- Arcade machines and races haven't had a VR pass yet.
+- I've only tested the arcade console in Rania's apartment without a headset so far. Tell me if the screen feels too close or too far.
 - It's heavy: each eye is drawn on its own. If it stutters, lower `MaxEyeResolution` (try 1800) or set the headset to 90 Hz. The log has a `Performance:` line every 30 s.
 - Made for Steam build 8245592. Cloudpunk: City of Ghosts isn't supported.
 
