@@ -17,7 +17,7 @@ namespace CloudpunkVR.Patcher
     /// openvr_api.dll, flat restores the originals. Passes the choice to the plugin via CLOUDPUNKVR_START, and after a
     /// VR start the way back to the original files via CLOUDPUNKVR_AT_QUIT.
     /// </summary>
-    [PatcherPluginInfo("com.cloudpunkvr.patcher", "Cloudpunk VR enabler", "0.4.1")]
+    [PatcherPluginInfo("com.cloudpunkvr.patcher", "Cloudpunk VR enabler", "0.4.2")]
     public class VrEnablerPatcher : BasePatcher
     {
         public const string DecisionVariable = "CLOUDPUNKVR_START";
