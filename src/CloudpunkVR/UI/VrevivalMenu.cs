@@ -243,6 +243,14 @@ namespace CloudpunkVR.UI
                 },
                 new Setting
                 {
+                    Key = "light-haze", Group = "OTHER", Name = "LIGHT HAZE",
+                    Note = "The glow around lamps in the fog. Game is finer, and heavy in districts full of lamps.",
+                    Steps = new[] { (float)HazeQuality.Low, (float)HazeQuality.Game }, Labels = new[] { "LOW", "GAME" },
+                    Read = () => (float)VRConfig.LightHaze.Value, Write = v => VRConfig.LightHaze.Value = (HazeQuality)(int)v,
+                    Entries = new ConfigEntryBase[] { VRConfig.LightHaze },
+                },
+                new Setting
+                {
                     Key = "rain", Group = "OTHER", Name = "RAIN",
                     Note = "World: drops fall around you. Overlay: the game's streaks. Off: neither.",
                     Steps = new[] { (float)RainMode.World, (float)RainMode.Overlay, (float)RainMode.Off }, Labels = new[] { "WORLD", "OVERLAY", "OFF" },

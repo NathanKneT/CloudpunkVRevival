@@ -129,6 +129,27 @@ namespace CloudpunkVR.VR
         private static void Prefix() => PerformanceTweaks.RestoreFxaa();
     }
 
+    /// <summary>LightHaze Low: the volumetric light at a quarter of the image size. The game never changes that size itself.</summary>
+    [HarmonyPatch(typeof(HxVolumetricCamera), nameof(HxVolumetricCamera.OnPreCull))]
+    internal static class HazeSize
+    {
+        private static readonly Dictionary<IntPtr, HxVolumetricCamera.Resolution> games = new Dictionary<IntPtr, HxVolumetricCamera.Resolution>();
+
+        private static void Prefix(HxVolumetricCamera __instance)
+        {
+            if (!VRSession.Active) return;
+            const HxVolumetricCamera.Resolution low = HxVolumetricCamera.Resolution.quarter;
+            var now = __instance.resolution;
+            if (VRConfig.LightHaze.Value == HazeQuality.Low)
+            {
+                if (now == low) return;
+                games[__instance.Pointer] = now;
+                __instance.resolution = low;
+            }
+            else if (now == low && games.TryGetValue(__instance.Pointer, out var its)) __instance.resolution = its;
+        }
+    }
+
     /// <summary>
     /// Logs the game's image effects when they may have changed. Dev command "perf" toggles each one and times it
     /// with SteamVR's counters. "perf reset" undoes the toggles, "perf reset all" also the resolution settings.
@@ -138,7 +159,7 @@ namespace CloudpunkVR.VR
         private static readonly Dictionary<IntPtr, (Behaviour b, bool enabled)> switched = new Dictionary<IntPtr, (Behaviour, bool)>();
         private static ShadowQuality? shadowsBefore;
         private static float? lodBefore;
-        private static (HxVolumetricCamera cam, HxVolumetricCamera.Resolution res)? volumetricBefore;
+        private static HazeQuality? hazeBefore;
         private static (AmplifyBloomEffect bloom, MainThresholdSizeEnum size)? bloomBefore;
         private static (Camera cam, int mask, bool hdr)? cockpitBefore;
         private static bool gdocOff;
@@ -251,13 +272,12 @@ namespace CloudpunkVR.VR
                 case "reset": // [all]
                     Reset(arg == "all");
                     return;
-                case "volumetric": // off|on|full|half|quarter
-                    var v = cam != null ? cam.GetComponent<HxVolumetricCamera>() : null;
-                    if (v != null && (arg == "full" || arg == "half" || arg == "quarter"))
+                case "volumetric": // off|on|half|quarter (LightHaze, until perf reset)
+                    if (arg == "half" || arg == "quarter")
                     {
-                        if (volumetricBefore == null) volumetricBefore = (v, v.resolution);
-                        v.resolution = arg == "full" ? HxVolumetricCamera.Resolution.full : arg == "half" ? HxVolumetricCamera.Resolution.half : HxVolumetricCamera.Resolution.quarter;
-                        Plugin.L.LogInfo($"perf: volumetric light at {v.resolution} resolution.");
+                        if (hazeBefore == null) hazeBefore = VRConfig.LightHaze.Value;
+                        VRConfig.LightHaze.Value = arg == "quarter" ? HazeQuality.Low : HazeQuality.Game;
+                        Plugin.L.LogInfo($"perf: LightHaze {VRConfig.LightHaze.Value}.");
                         return;
                     }
                     Switch(g?.qualityVolumetricCamera, on, "volumetric light");
@@ -367,7 +387,7 @@ namespace CloudpunkVR.VR
             switched.Clear();
             if (shadowsBefore != null) QualitySettings.shadows = shadowsBefore.Value;
             if (lodBefore != null) QualitySettings.lodBias = lodBefore.Value;
-            if (volumetricBefore != null && volumetricBefore.Value.cam != null) volumetricBefore.Value.cam.resolution = volumetricBefore.Value.res;
+            if (hazeBefore != null) VRConfig.LightHaze.Value = hazeBefore.Value;
             if (bloomBefore != null && bloomBefore.Value.bloom != null) bloomBefore.Value.bloom.MainThresholdSize = bloomBefore.Value.size;
             if (cockpitBefore != null && cockpitBefore.Value.cam != null)
             {
@@ -376,7 +396,7 @@ namespace CloudpunkVR.VR
             }
             shadowsBefore = null;
             lodBefore = null;
-            volumetricBefore = null;
+            hazeBefore = null;
             bloomBefore = null;
             cockpitBefore = null;
             NoFovWarnings.Enabled = true;

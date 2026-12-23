@@ -8,6 +8,7 @@ namespace CloudpunkVR
     public enum PanelFollow { Smooth, Lazy, Fixed }
     public enum RainMode { World, Overlay, Off }
     public enum MirrorQuality { Off, Low, High, Game }
+    public enum HazeQuality { Low, Game }
     public enum SpectatorFormat { Landscape, Portrait, PortraitTurned }
 
     /// <summary>All user settings, stored in BepInEx/config/CloudpunkVR.cfg.</summary>
@@ -90,6 +91,7 @@ namespace CloudpunkVR
         public static ConfigEntry<bool> DisableFxaa;
         public static ConfigEntry<float> TrafficDensity;
         public static ConfigEntry<MirrorQuality> Mirrors;
+        public static ConfigEntry<HazeQuality> LightHaze;
 
         // Free camera (flat game, for filming)
         public static ConfigEntry<bool> FreeCamEnabled;
@@ -261,6 +263,9 @@ namespace CloudpunkVR
                 new AcceptableValueRange<float>(0.25f, 1f)));
             Mirrors = cfg.Bind("Performance", "MirrorQuality", MirrorQuality.Game,
                 "The HOVA's mirrors. The game films one blurry 64 x 32 picture of the left rear and shows it on both small screens low on each side of the dashboard. Low: each screen shows its own side, sharp (256 pixels across), level with the horizon like the view, and the rear-view mirror (RearMirror) 512 across, one mirror drawn per frame in all (the rear-view one every second frame), without shadows. High: the screens 512 across, the mirror 768, all every frame, with shadows within 30 m. Game (default): the game's own blurry mirror on both screens (the rear-view mirror, if on, as Low). Off: everything dark, nothing drawn for them.");
+
+            LightHaze = cfg.Bind("Performance", "LightHaze", HazeQuality.Low,
+                "The glow lamps leave in the fog (the game's volumetric light), the heaviest effect in districts full of lamps. Low (default): drawn at a quarter of the image size per side. Game: at the game's own size, half.");
 
             FreeCamEnabled = cfg.Bind("FreeCam", "Enabled", false,
                 "A free camera for filming, in the flat game only (StartInVR = Never, or no headset), in the city or on the main menu: F6 turns it on and off. Fly it, drop keyframes and play them back as a smooth camera move, follow the HOVA, slow the world down. Keys in the README's Filming section.");

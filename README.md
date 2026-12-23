@@ -83,6 +83,7 @@ In VR, open the pause menu and pick **VREVIVAL**, right under OPTIONS. Changes a
 | FXAA | Follow the game’s quality preset or switch FXAA off in VR |
 | Performance | Low, medium or high: image size, traffic and mirrors in one go. Medium is the default |
 | Render scale | 50–125% per side of the base eye image. Above 100% increases GPU load |
+| Light haze | The glow around lamps in the fog. Low is the default, Game is finer and heavier |
 | Rain | World: drops fall around you. Overlay: the game's streaks. Off |
 | Menu sign | VREVIVAL under the main menu's neon sign |
 | Skip title screen | No "press any key" at start (after a restart) |
