@@ -7,7 +7,7 @@
 Dive into Cloudpunk, now in VR. Fly the HOVA, run your deliveries, sip your coffee on the dash.
 A fan-made VR revival of Cloudpunk on PC: the game you know, made to feel at home in a headset.
 
-Early version: expect rough edges, please report issues.
+Early version: expect rough edges, please report issues. My other VR mods are on [my GitHub profile](https://github.com/NathanKneT).
 
 ![cockpit](media/cockpit.gif)
 
