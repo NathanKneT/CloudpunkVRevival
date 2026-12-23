@@ -534,7 +534,7 @@ namespace CloudpunkVR.UI
                 creditBox.anchorMin = creditBox.anchorMax = new Vector2(0.5f, 0.5f);
                 creditBox.pivot = new Vector2(0f, 0f);
                 creditBox.anchoredPosition = new Vector2(x, bottom + rowH * 2f) - area.center;
-                creditBox.sizeDelta = new Vector2(width, rowH * 3f);
+                creditBox.sizeDelta = new Vector2(width, rowH * 4f);
             }
         }
 
@@ -883,7 +883,7 @@ namespace CloudpunkVR.UI
             creditOut.ignoreLayout = true;
             if (credit != null)
             {
-                credit.text = $"Cloudpunk VRevival {Plugin.Version} by NathanKneT\nA bug or an idea? Open an issue at github.com/NathanKneT/CloudpunkVRevival";
+                credit.text = $"Cloudpunk VRevival {Plugin.Version} by NathanKneT\nFan-made, not affiliated with ION LANDS\nA bug or an idea? Open an issue at github.com/NathanKneT/CloudpunkVRevival";
                 credit.color = new Color(1f, 1f, 1f, 0.45f);
                 credit.fontSize *= 0.75f;
                 credit.enableWordWrapping = true;
