@@ -40,6 +40,15 @@ function Test-ModVersion([string]$File, [string]$Name) {
     return $text.Contains('OpenVR')
 }
 
+# A power cut can leave a copy cut short or NUL (wholly or at the end), and the game wouldn't start with it.
+# globalgamemanagers has its own size at byte 4, big-endian.
+function Test-Copy([string]$File, [string]$Name) {
+    $b = [System.IO.File]::ReadAllBytes($File)
+    if ($Name -eq 'boot.config') { return $b.Length -gt 0 -and $b -notcontains 0 }
+    if ($b.Length -lt 512 -or -not ($b[-512..-1] -ne 0)) { return $false }
+    return (([int]$b[4] -shl 24) + ([int]$b[5] -shl 16) + ([int]$b[6] -shl 8) + $b[7]) -eq $b.Length -and -not (Test-ModVersion $File $Name)
+}
+
 function Remove-IfThere([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path)) { return }
     try { Remove-Item -LiteralPath $Path -Recurse -Force }
@@ -56,11 +65,19 @@ $data = Join-Path $GameDir 'Cloudpunk_Data'
 foreach ($name in 'globalgamemanagers', 'boot.config') {
     $file = Join-Path $data $name
     $orig = "$file.cloudpunkvr-original"
+    # only there if the game was killed in the middle of a write
+    Remove-IfThere "$file.cloudpunkvr-tmp"
+    Remove-IfThere "$orig.cloudpunkvr-tmp"
     if (-not (Test-Path -LiteralPath $orig)) { continue }
     if ((Test-Path -LiteralPath $file) -and -not (Test-ModVersion $file $name)) {
-        # a game update (or a flat start) already put the game's own file there: the old copy would undo the update
+        # a game update (or a flat start, or the mod as the game closed) already put the game's own file there: after an
+        # update the old copy would undo it
         Remove-Item -LiteralPath $orig -Force
         Write-Host "$name is already the game's own (left as it is); its old copy removed"
+        continue
+    }
+    if (-not (Test-Copy $orig $name)) {
+        Write-Warning "$name not restored, its old copy looks damaged (left next to it). To get the game's own back: Steam > Cloudpunk > Properties > Installed Files > Verify integrity."
         continue
     }
     [System.IO.File]::Copy($orig, $file, $true)

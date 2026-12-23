@@ -132,12 +132,15 @@ namespace CloudpunkVR
             }
         }
 
-        // free the triggers: the PSVR2 Toolkit keeps the last effect after the game closes
+        // free the triggers (the PSVR2 Toolkit keeps the last effect after the game closes), put the game files back last
         private void OnApplicationQuit()
         {
             AdaptiveTriggers.FreeAtExit();
             PassageCard.DestroyAtExit();
             FrameTiming.LogSession();
+            // the patcher's (GameFiles.PutBackAtQuit): the game files as they were before this VR start
+            try { (AppDomain.CurrentDomain.GetData("CLOUDPUNKVR_AT_QUIT") as Action)?.Invoke(); }
+            catch (Exception e) { Plugin.L.LogWarning("Game files at quit: " + e.Message); }
         }
 
         /// <summary>The game fades with a UI panel. In VR the whole view should fade.</summary>
