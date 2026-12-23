@@ -166,6 +166,7 @@ namespace CloudpunkVR
                     else if (a.Length > 1 && a[1] == "hx")
                     {
                         if (a.Length > 2 && a[2] == "lights") VR.VolumetricPerEye.CountLightsNext = true;
+                        else if (a.Length > 3 && a[2] == "shadows") VR.VolumetricPerEye.LampShadows = a[3] == "on";
                         else if (a.Length > 2) VR.VolumetricPerEye.Enabled = a[2] != "off";
                         Plugin.L.LogInfo("fx hx: " + VR.VolumetricPerEye.Describe());
                     }

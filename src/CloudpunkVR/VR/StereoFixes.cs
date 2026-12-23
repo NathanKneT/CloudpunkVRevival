@@ -428,16 +428,41 @@ namespace CloudpunkVR.VR
             else Plugin.L.LogInfo("Volumetric light per eye: the right eye's projection is the same after it was lent and put back.");
         }
 
-        /// <summary>Drops each light's shadow commands before the next recording adds them again.</summary>
+#if DEV
+        /// <summary>Dev switch (`fx hx shadows on`): lamps' haze with its shadow, as in 0.4.1.</summary>
+        public static bool LampShadows;
+        private static readonly HashSet<IntPtr> unshadowed = new HashSet<IntPtr>();
+#endif
+        private static bool lampLogged;
+
+        /// <summary>
+        /// Drops each light's shadow commands before the next recording adds them again. A lamp's haze with a shadow is
+        /// drawn from the lamp's shadow map event, and multi-pass makes shadow maps once, in the left eye's pass: the
+        /// right eye never got that haze. Without the shadow it goes with the camera's commands, in both eyes.
+        /// </summary>
         private static void ReleaseLightBuffers()
         {
             var lights = HxVolumetricCamera.ActiveLights;
             if (lights == null) return;
+            int lamps = 0;
             for (int i = 0; i < lights.Count; i++)
             {
                 var l = lights[i];
-                if (l != null) l.ReleaseBuffer();
+                if (l == null) continue;
+                l.ReleaseBuffer();
+#if DEV
+                if (LampShadows) { if (unshadowed.Remove(l.Pointer)) l.Shadows = true; continue; }
+#endif
+                if (!l.Shadows || l.lightShadows == LightShadows.None || l.lightType == LightType.Directional) continue;
+                l.Shadows = false;
+                lamps++;
+#if DEV
+                unshadowed.Add(l.Pointer);
+#endif
             }
+            if (lamps == 0 || lampLogged) return;
+            lampLogged = true;
+            Plugin.L.LogInfo($"Stereo fixes: {lamps} lamp(s) here had haze with a shadow, which only the left eye got: drawn without the shadow, in both eyes.");
         }
 
         /// <summary>Command buffers per shadowed light (expect 1, 2 for a sun).</summary>
