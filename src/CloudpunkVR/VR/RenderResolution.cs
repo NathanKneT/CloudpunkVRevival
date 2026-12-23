@@ -226,7 +226,7 @@ namespace CloudpunkVR.VR
 
         /// <summary>
         /// Watchdog after a change: frames must keep reaching SteamVR, and stale refreshes must not jump to nearly all.
-        /// 1 s of normal frames passes, 4 s failing reverts. Loads restart it.
+        /// 1 s of normal frames passes, 4 s failing reverts, above the player's limit only if no frame gets through. Loads restart it.
         /// No counters for 10 s, or no verdict after 2 min: give up and keep the change.
         /// </summary>
         private static void Watch()
@@ -279,11 +279,20 @@ namespace CloudpunkVR.VR
                 return;
             }
             watching = false;
+            string what = $"After the eye resolution changed, {(flowing ? $"{stale:P0} of the headset's refreshes showed an old frame again (before: {(watchBefore < 0f ? "unknown" : watchBefore.ToString("P0"))})" : "no frame reached SteamVR")} for 4 s";
+            // Only late frames: stay within the limit. At the start the size before is SteamVR's own, often several times heavier,
+            // and a headset still on the desk could end up there. No frame at all: back to it anyway, slow beats a dead picture.
+            float back = flowing ? Mathf.Min(lastGood, Mathf.Max(0.2f, CapScale * UserScale)) : lastGood;
+            if (flowing && Mathf.Abs(back - applied) < 0.005f)
+            {
+                lastGood = applied;
+                Plugin.L.LogWarning($"{what}. Scale {applied:0.00} stays, the size before was over MaxEyeResolution x RenderScale.");
+                return;
+            }
             locked = true;
-            try { XRSettings.eyeTextureResolutionScale = lastGood; } catch (Exception) { }
-            applied = lastGood;
-            Plugin.L.LogWarning($"After the eye resolution changed, {(flowing ? $"{stale:P0} of the headset's refreshes showed an old frame again (before: {(watchBefore < 0f ? "unknown" : watchBefore.ToString("P0"))})" : "no frame reached SteamVR")} " +
-                                $"for 4 s: back to scale {lastGood:0.00}, and no more changes until the next launch. Please report it with this log; " +
+            try { XRSettings.eyeTextureResolutionScale = back; } catch (Exception) { }
+            applied = back;
+            Plugin.L.LogWarning($"{what}: back to scale {back:0.00}, and no more changes until the next launch. Please report it with this log; " +
                                 "MaxEyeResolution = 0, AutoRenderScale = false and RenderScale = 1 leave the eye resolution alone.");
         }
 
