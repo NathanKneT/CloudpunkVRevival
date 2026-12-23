@@ -1,0 +1,116 @@
+# The arcade console in Rania's apartment, in VR (dev command `arcade`).
+# Needs a save that starts flying in the HOVA with a spot to park and get out: bring your own save (a folder of .sav
+# files) with -SaveFixture <folder>. The console is turned on for the run if the save hasn't bought it.
+#   tools\test\Run-VRTest.ps1 -Steps tests\steps\71-arcade.txt -SaveFixture <folder>
+# The game glides its camera to the TV over 2 s and back, and leaves the heading to the player: in a headset that's a
+# forced move, with the picture off to the side for whoever walked up from there. Each command carries a label ("off-in")
+# that shows up in its lines, so each waitlog waits for its own line. Twice, Rania turned 80 degrees away each time:
+#  off  the console's view off, as in 0.4.1: the anchor glides both ways without a blink, the picture stays to the side.
+#  on   one blink and the eyes are 1.35 m in front of the picture, looking at its centre, with the head turned 30 degrees
+#       on its neck and half a metre off its calibrated spot; a recenter during the game, with the head turned further,
+#       puts them back there. One blink again on the way out, no glide.
+#
+# Check: every waitlog fails the run if its line doesn't come. The "arcade trace ... done" lines have the glide against
+# the blink. No "the game's own camera is used", no "arcade trace stopped", no "VR update:" or "VR render setup:" errors.
+# Captures, off and on: 71-*-title (the mini-game's title menu), 71-*-wave (a game running), 71-*-after (back at Rania's
+# eyes), 71-on-recenter.
+# Nobody flies the ship: it may be lost before the end, back to the title menu. A lost game can write a score to the
+# game's PlayerPrefs (registry), which the runner doesn't put back.
+waitlog Scenes: Main 120
+wait 12
+cmd title
+wait 6
+cmd continue
+waitlog Cockpit view on 220
+wait 6
+cmd menu close
+cmd park
+wait 2
+cmd press Action1 0.2
+wait 3
+cmd press Action1 0.2
+wait 3
+cmd press Action1 0.2
+waitlog View: \w+ -> OnFoot 20
+wait 6
+cmd status
+# To the apartment, as through its door.
+cmd arcade go
+waitlog arcade: on the way to the apartment 5
+waitlog Scenes: .*Apartment(?!\(loading\)) 90
+wait 12
+cmd menu close
+cmd status
+cmd footview check apartment
+cmd arcade info there
+waitlog arcade: info there: 5
+# off: as in 0.4.1.
+cmd arcade fix off
+cmd arcade stand side off
+waitlog arcade: stand off: Rania moved to 5
+wait 3
+cmd cutcheck
+cmd arcade trace 6 off-in
+cmd arcade play off
+waitlog arcade: play off: console used, game running True 5
+waitlog arcade trace off-in: .*looking [6-9]\d deg off its centre, 0 blink 5
+waitlog arcade trace off-in done: the anchor walked (0[.,][3-9]|[1-9]).* m without a blink, 0 blink 12
+cmd arcade info off-title
+waitlog arcade: info off-title: console on, game running True, title menu 5
+capture 71-off-title
+mirror 71-off-title
+cmd press Action1 0.2
+wait 8
+cmd arcade info off-wave
+waitlog arcade: info off-wave: console on, game running True, playing 5
+capture 71-off-wave
+mirror 71-off-wave
+cmd arcade trace 6 off-out
+cmd arcade quit off
+waitlog arcade: quit off: from (a running game|the title menu), game running False 5
+waitlog arcade trace off-out done: the anchor walked (0[.,][3-9]|[1-9]).* m without a blink, 0 blink 12
+capture 71-off-after
+mirror 71-off-after
+# on: the same, with the head turned on its neck and off its calibrated spot.
+cmd arcade fix on
+cmd headlook 0 30
+cmd arcade aside 40 30
+cmd arcade stand side on
+waitlog arcade: stand on: Rania moved to 5
+wait 3
+cmd cutcheck
+cmd arcade trace 6 on-in
+cmd arcade play on
+waitlog arcade: play on: console used, game running True 5
+waitlog Arcade: a game starts, eyes 1[.,]35 m in front of its picture 'Quad \(1\)' \(1[.,]26 x 0[.,]60 m\), heading turned by -(79|80|81) deg 5
+waitlog arcade trace on-in: .*eye 1[.,]3\d m from the picture, looking [0-2] deg off its centre, 1 blink 5
+waitlog arcade trace on-in done: the anchor walked 0[.,][0-2]\d m without a blink, 1 blink 12
+cmd arcade info on-title
+waitlog arcade: info on-title: console on, game running True, title menu 5
+capture 71-on-title
+mirror 71-on-title
+cmd press Action1 0.2
+wait 8
+cmd arcade info on-wave
+waitlog arcade: info on-wave: console on, game running True, playing 5
+capture 71-on-wave
+mirror 71-on-wave
+cmd headlook 0 70
+wait 1
+cmd recenter
+waitlog Arcade: recentered, in front of the picture again 5
+cmd arcade trace 1 on-recenter
+waitlog arcade trace on-recenter: .*eye 1[.,]3\d m from the picture, looking [0-2] deg off its centre 5
+capture 71-on-recenter
+cmd arcade trace 6 on-out
+cmd arcade quit on
+waitlog arcade: quit on: from (a running game|the title menu), game running False 5
+waitlog Arcade: the game ends after \d+ s, back to Rania's eyes 5
+waitlog arcade trace on-out done: the anchor walked 0[.,][0-2]\d m without a blink, 1 blink 12
+capture 71-on-after
+mirror 71-on-after
+cmd headlook
+cmd arcade aside
+cmd arcade info end
+cmd cutcheck
+cmd status

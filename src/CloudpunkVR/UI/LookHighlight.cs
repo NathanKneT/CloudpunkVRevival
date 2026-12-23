@@ -62,7 +62,7 @@ namespace CloudpunkVR.UI
 
         /// <summary>Read by LookPicksTarget below.</summary>
         public static GameObject Target => looked != null && looked.Go != null ? looked.Go : null;
-        public static bool Active => VRSession.Active && VRConfig.LookHighlight.Value && CameraDriver.Mode == ViewMode.OnFoot && !VRUI.Interactive;
+        public static bool Active => VRSession.Active && VRConfig.LookHighlight.Value && CameraDriver.Mode == ViewMode.OnFoot && !VRUI.Interactive && !ArcadeView.GameOn;
 
         /// <summary>Before the cameras render, after the head is placed.</summary>
         public static void Update()

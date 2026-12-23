@@ -15,6 +15,7 @@ namespace CloudpunkVR
     ///   press Action1 0.2 | stick lx ly rx ry 1.5      virtual gamepad, for N s
     ///   title [keep] | prompts [style] | drink | effects reduced | lift [list|enter|call] [n]
     ///   goto | spots | park                            any district through the game's passages (Film/Districts)
+    ///   arcade [info|go|stand [side]|play|quit|fix on|off|aside|trace <s>]  the apartment's console (VR/ArcadeView)
     ///   perf, spectator, clean, glass, call ...        usage on each case below
     /// </summary>
     internal static class DevCommands
@@ -255,6 +256,9 @@ namespace CloudpunkVR
                     break;
                 case "footview": // footview [info|check|third|orbit|tutorial|hold [off]|fight [s]] [label], see VR/FootView
                     Plugin.L.LogInfo("footview: " + VR.FootView.Dev(a));
+                    break;
+                case "arcade": // arcade [info|go|stand [side]|play|quit|fix on|off|aside <cm> <cm>|trace <s>] [label], see VR/ArcadeView
+                    Plugin.L.LogInfo("arcade: " + VR.ArcadeView.Dev(a));
                     break;
                 case "charm": // charm [info|poke|swing|spin|tree|place|at right up ahead]
                     Plugin.L.LogInfo("charm: " + UI.CockpitCharm.Dev(a));
@@ -610,7 +614,7 @@ namespace CloudpunkVR
         }
 
         /// <summary>Puts Rania at a spot, feet on the ground, facing a point.</summary>
-        private static string WalkUpTo(Player p, Vector3 spot, Vector3 target)
+        internal static string WalkUpTo(Player p, Vector3 spot, Vector3 target)
         {
             if (Physics.Raycast(spot + Vector3.up * 2f, Vector3.down, out RaycastHit hit, 6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) spot = hit.point;
             var cc = p.charController;

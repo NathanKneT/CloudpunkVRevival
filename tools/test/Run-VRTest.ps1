@@ -213,6 +213,7 @@ $shotsSaved = $false
 
 if (-not $NoHeadset) { Enter-SteamVRLock }
 $createdAppId = $false
+$saveSaved = $false
 $killedAt = $null
 try {
     # inside the try: whatever fails from here, the cleanup puts your settings back
@@ -227,6 +228,7 @@ try {
         Set-Content -Path $cfg -Value $t -NoNewline
     }
     Backup-CloudpunkSave -Destination $saveBak
+    $saveSaved = $true   # only a whole backup may be put back: the restore deletes what the backup doesn't have
     Write-Host "Save backed up to $saveBak"
     # free camera shots come back as they were (last.json is yours); takes go to the captures
     if ($shotsExisted) { Copy-Item $shots $shotsBak -Recurse -ErrorAction Stop; $shotsSaved = $true; Write-Host "Free camera shots backed up to $shotsBak" }
@@ -326,7 +328,7 @@ finally {
         { if (Test-Path $unityLog) { Copy-Item $unityLog (Join-Path $testLogs "output_log-$stamp.txt") } },
         { if (-not $NoHeadset) { Stop-SteamVR } },
         { if (-not $NoHeadset) { $sha = Restore-SteamVRSettings; if ($sha) { Write-Host "steamvr.vrsettings restored, sha256 $($sha.Substring(0,16))" } } },
-        { if (Test-Path $saveBak) { Restore-CloudpunkSave -Source $saveBak; Write-Host 'Save folder restored.' } },
+        { if ($saveSaved) { Restore-CloudpunkSave -Source $saveBak; Write-Host 'Save folder restored.' } },
         {
             # district maps written by `spots` go to the captures before the shots folder is put back
             $spots = @(Get-ChildItem $shots -Filter 'spots-*.json' -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $launched })

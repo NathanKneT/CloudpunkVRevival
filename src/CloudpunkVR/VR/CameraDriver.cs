@@ -73,13 +73,16 @@ namespace CloudpunkVR.VR
         /// <summary>View jumped without the player (cut, teleport, respawn): the headset blinks black.</summary>
         public static bool CutThisFrame { get; private set; }
 
+        /// <summary>From ComputeAnchor: blink this frame, however short the jump (ArcadeView).</summary>
+        public static void CutView() => cutAsked = true;
+
         /// <summary>Main menu just came up: black until its camera settles.</summary>
         public static bool MenuSettling { get; private set; }
         private static float settleStart, settleSteadySince, settleJump;
 
         /// <summary>Blinks seen in the headset (not inside a transition).</summary>
         public static int VisibleCuts { get; private set; }
-        private static bool turnedThisFrame;
+        private static bool turnedThisFrame, cutAsked;
         private static float nextCutLog;
         private static int cutLogs;
 
@@ -105,6 +108,21 @@ namespace CloudpunkVR.VR
 
         /// <summary>Head drop below its calibrated height (crouching), m.</summary>
         public static float HeadDrop => calibrated ? calibPosition.y - VRSession.HeadPosition.y : 0f;
+
+        /// <summary>
+        /// Head turn and level offset since its calibration, and the SpaceVersion they go with. For ComputeAnchor, which
+        /// runs before a calibration due this frame: that one is counted in.
+        /// </summary>
+        public static int HeadFromCalibration(out float yaw, out Vector3 offset)
+        {
+            yaw = 0f;
+            offset = Vector3.zero;
+            if (!calibrated) return SpaceVersion + 1;
+            yaw = Yaw(calibYawInverse * VRSession.HeadRotation);
+            offset = calibYawInverse * (VRSession.HeadPosition - calibPosition);
+            offset.y = 0f;
+            return SpaceVersion;
+        }
 
         /// <summary>Same calibration as the head.</summary>
         public static void TrackingToWorld(Vector3 p, Quaternion r, out Vector3 wp, out Quaternion wr)
@@ -197,8 +215,8 @@ namespace CloudpunkVR.VR
             ViewMotion.Measure(Mode);
             bool jump = ViewMotion.IsJump(Mode, turnedThisFrame);
             SettleMenu(previousMode, jump);
-            CutThisFrame = VRConfig.StereoFixes.Value && jump && !MenuSettling; // no blink inside a settling menu's black
-            turnedThisFrame = false;
+            CutThisFrame = VRConfig.StereoFixes.Value && (jump || cutAsked) && !MenuSettling; // no blink inside a settling menu's black
+            turnedThisFrame = cutAsked = false;
             if (CutThisFrame)
             {
                 haveEyeY = false; // eye height restarts instead of gliding
@@ -509,9 +527,11 @@ namespace CloudpunkVR.VR
             switch (Mode)
             {
                 case ViewMode.OnFoot:
-                    if (lastMode != ViewMode.OnFoot) footYaw = Yaw(baseRot);
+                    bool fresh = lastMode != ViewMode.OnFoot;
+                    if (fresh) footYaw = Yaw(baseRot);
+                    if (ArcadeView.Place(fresh, ref pos, ref footYaw)) haveEyeY = false; // in front of the console's picture
+                    else pos = SmoothEyeHeight(pos, g);
                     rot = Quaternion.Euler(0f, footYaw, 0f);
-                    pos = SmoothEyeHeight(basePos, g);
                     break;
                 case ViewMode.Cockpit:
                     var car = g != null && g.playerCar != null ? g.playerCar.transform : null;

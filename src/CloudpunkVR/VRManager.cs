@@ -124,6 +124,7 @@ namespace CloudpunkVR
                 SpectatorView.Update(); FrameTiming.Lap(t, "SpectatorView"); // last: view and fade are set
 #if DEV
                 Film.CleanFrame.Watch(); // dev command `clean watch`, after everything is placed
+                ArcadeView.Watch(); // dev command `arcade trace`
 #endif
             }
             catch (Exception e)

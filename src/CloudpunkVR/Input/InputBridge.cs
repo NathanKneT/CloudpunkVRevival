@@ -74,7 +74,7 @@ namespace CloudpunkVR.Input
                     case ViewMode.OnFoot:
                         Turn(look.x);
                         right = Vector2.zero; // the head looks around, the game's look would fight it
-                        move = ControllerRelative(move);
+                        if (!ArcadeView.GameOn) move = ControllerRelative(move); // a console game wants the stick as it is
                         break;
                     case ViewMode.Cockpit:
                         right = new Vector2(0f, LeverGrab.Climb(look.y)); // climb/dive, or the lift lever

@@ -34,8 +34,11 @@ namespace CloudpunkVR.Input
         public static void Update(ViewMode mode, bool ui)
         {
             bool onFoot = mode == ViewMode.OnFoot && !ui;
-            UsesViewButton = onFoot && VRConfig.Jog.Value;
-            UsesGrips = onFoot && VRConfig.ReachToInteract.Value;
+            // a console game: nothing here applies, and grips and view button stay quiet (L1/R1/d-pad up move in its menu)
+            bool arcade = onFoot && ArcadeView.GameOn;
+            if (arcade) onFoot = false;
+            UsesViewButton = arcade || (onFoot && VRConfig.Jog.Value);
+            UsesGrips = arcade || (onFoot && VRConfig.ReachToInteract.Value);
             try { UpdateJog(onFoot); }
             catch (Exception e) { Jogging = false; Note("jog failed: " + e.Message); }
             Crouch(onFoot);
@@ -56,7 +59,7 @@ namespace CloudpunkVR.Input
             if (Jogging && (!onFoot || !VRConfig.Jog.Value || released))
             {
                 Jogging = false;
-                Note((!onFoot ? "jog ends: not walking freely (menu, dialogue or vehicle)" : "jog ends: stick released") + $" (stick {move:0.00})");
+                Note((!onFoot ? "jog ends: not walking freely (menu, dialogue, console game or vehicle)" : "jog ends: stick released") + $" (stick {move:0.00})");
             }
             else if (!Jogging && onFoot && VRConfig.Jog.Value && SteamVRInput.SwitchView.Pressed && move > 0.3f)
             {
@@ -83,7 +86,7 @@ namespace CloudpunkVR.Input
 
         private static void UpdateReach(bool onFoot)
         {
-            if (!UsesGrips) { leftNear = rightNear = false; target = null; return; }
+            if (!onFoot || !UsesGrips) { leftNear = rightNear = false; target = null; return; }
             var inter = Player.Instance?.interaction;
             GameObject closest = inter != null && inter.isActiveAndEnabled ? inter.closestObject : null;
             if (closest == null || !closest.activeInHierarchy) { leftNear = rightNear = false; target = null; return; }
